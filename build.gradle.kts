@@ -12,3 +12,17 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
 }
+
+// Nordic 2.0.0-beta13 pulls no.nordicsemi.kotlin:log-android 1.2.0, whose AAR
+// metadata requires compileSdk 37; android-37 has no stable platform package
+// yet. Force 1.1.0 (minCompileSdk 36) project-wide until the move to
+// android-37. Nordic uses this library only for its internal log sinks.
+// See docs/adr/0001.
+subprojects {
+    configurations.all {
+        resolutionStrategy {
+            force("no.nordicsemi.kotlin:log-android:1.1.0")
+            force("no.nordicsemi.kotlin:log:1.1.0")
+        }
+    }
+}

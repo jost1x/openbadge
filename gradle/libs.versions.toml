@@ -20,11 +20,11 @@ javaVersion = "17"
 javaToolchain = "21"
 
 # SDK levels
-# android-37 exists only as dated canary packages, so the project compiles
-# against the newest stable platform. Library versions below are the latest
-# whose AAR `minCompileSdk` is <= 36 (verified 2026-12-26 by reading each
-# artifact's aar-metadata.properties; see docs/adr/0001).
+# 36.1 (Android 16 QPR minor API): required by Nordic's log-android 1.1.0 AAR
+# metadata. android-37 exists only as dated canary packages, so 36.1 is the
+# newest stable platform usable here. See docs/adr/0001.
 compileSdk = "36"
+compileSdkMinor = "1"
 minSdk = "26"
 targetSdk = "36"
 

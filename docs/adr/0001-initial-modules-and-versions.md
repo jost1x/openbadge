@@ -56,11 +56,12 @@ Nordic beta API is bound.
 - Nordic Kotlin BLE **2.0.0-beta13** (the version named in PROMPT.md; confirmed
   on Maven Central 2026-12-10). Constraint discovered during the first build:
   beta13 artifacts carry Kotlin **2.4.0** metadata, so the project compiler
-  must be >= 2.4.x. Kotlin was therefore set to 2.4.21 (stable, available on
-  Maven Central). The Nordic dependency is declared `compileOnly` in
-  `:core:bluetooth`; the concrete transport binding is a follow-up task where
-  it will be compiled and iterated against the real beta API, while the
-  transport boundary stays API-neutral.
+  must be >= 2.4.x.
+  - Workaround: beta13 transitively pulls `no.nordicsemi.kotlin:log-android:1.2.0`
+    whose AAR metadata demands compileSdk 37. The root build forces
+    `log(-android):1.1.0` (minCompileSdk 36, same library series, used only
+    for Nordic's internal log sinks). Revisit when android-37 is stable or
+    when a Nordic release drops the 37 requirement.
 - JVM unit tests: JUnit 5 (Jupiter 5.14.5) + kotlin-test; AndroidX test/JUnit4
   reserved for instrumented tests later.
 

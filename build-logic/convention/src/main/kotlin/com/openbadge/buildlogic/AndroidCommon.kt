@@ -25,6 +25,9 @@ internal fun Project.configureAndroidCommon(
     val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
     commonExtension.compileSdk = libs.sdkVersion("compileSdk").toInt()
+    libs.findVersion("compileSdkMinor").ifPresent { minor ->
+        commonExtension.compileSdkMinor = minor.requiredVersion.toInt()
+    }
     commonExtension.defaultConfig.minSdk = libs.sdkVersion("minSdk").toInt()
     commonExtension.compileOptions.sourceCompatibility = libs.javaVersion("javaVersion")
     commonExtension.compileOptions.targetCompatibility = libs.javaVersion("javaVersion")
