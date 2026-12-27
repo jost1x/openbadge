@@ -25,5 +25,6 @@ project adheres to [Semantic Versioning](https://semver.org/).
   Encoder output cross-checked with an independent decoder (Pillow): a solid
   200/30/30 image round-trips to the exact color.
 - `:app`: devices screen for Bluetooth scan, connection, and device-profile
-  readout (dial-info query), with runtime permission handling.
+  readout (dial-info query), image picker + preview, and badge upload via a
+  `connectedDevice` foreground service with progress and cancellation.
 - Protocol research notes and ADR-0001 (module structure and toolchain).

@@ -17,9 +17,9 @@ BLE Library 2.0.
 | FitPro protocol framing (`:core:protocol`) | Implemented, unit-tested |
 | BLE transport (Nordic Kotlin BLE 2.0, `:core:bluetooth`) | Implemented, **verified on physical BG02** |
 | Device scan + profile readout screen | **Working on hardware** (240×240, algorithm 4, free space) |
-| Image pipeline (crop/scale/JPEG 4:4:4) | Encoder + transforms done (`:core:media`, PIL cross-checked) |
-| Transfer engine | Done (`:core:transfer`), unit-tested; awaiting physical upload test |
-| Transfer UI (picker → prepare → send) | Next |
+| Image pipeline (crop/scale/JPEG 4:4:4) | Done (`:core:media`, Pillow cross-checked) |
+| Transfer engine | Done (`:core:transfer`), unit-tested |
+| Transfer UI (picker → prepare → send) | Done; **awaiting physical upload test** |
 
 Protocol findings (with verification levels against hardware) live in
 [`docs/protocol/bg02-fitpro.md`](docs/protocol/bg02-fitpro.md). Architectural
@@ -41,21 +41,25 @@ decisions are recorded in [`docs/adr/`](docs/adr/).
 ## Try it on a phone (hardware check)
 
 ```bash
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Expected v0.1.0 hardware behavior:
+v0.1.0 hardware flow:
 
-1. The app asks for the Bluetooth permission and starts scanning.
-2. The BG02 appears in the list by its advertised name (e.g. "BG02").
-3. Tapping it connects, discovers the UART service, and shows the device
-   profile: screen dimensions, image algorithm, chunk hint, free space.
+1. Grant the Bluetooth (and notification) permission; the BG02 appears while
+   scanning.
+2. Tap it to connect and read the profile: screen size, image algorithm,
+   chunk hint, free space. (Confirmed on the user's unit: 240×240,
+   algorithm 4 = JPEG 4:4:4, 5000 B hint, ~404 KB free.)
+3. "Elegir imagen" → pick any photo → it is cropped/resized to the dial and
+   encoded to a badge-ready JPEG (preview shows the exact byte size).
+4. "Enviar a la insignia" → the engine runs START → chunked DATA with strict
+   per-chunk acknowledgements → FINISH, with live progress in the app and in
+   the notification; success only when the device answers status `2`.
 
-No image transfer yet — that is the next milestone. What you observe here
-closes the protocol items tagged `[ASSUMED]` in
-[`docs/protocol/bg02-fitpro.md`](docs/protocol/bg02-fitpro.md); please note the
-reported algorithm (JPEG vs JieLi) because it determines the encoder that
-comes next.
+What to observe for the docs: does the image appear on the badge, and does
+the flow complete without `charging`/`no space`/timeout errors? Anything else
+you see (black dial, partial image, stuck progress) is protocol feedback.
 
 ## Repository layout
 

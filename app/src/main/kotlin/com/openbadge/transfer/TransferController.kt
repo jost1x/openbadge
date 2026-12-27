@@ -55,6 +55,7 @@ class TransferController @Inject constructor() {
     /** Queue payload and start the foreground service. */
     fun start(context: Context, deviceAddress: String, deviceName: String?, jpeg: ByteArray) {
         pending = PendingTransfer(deviceAddress, deviceName, jpeg)
+        lastProgress = null
         _state.value = TransferState.Running(SetupPhase.Connecting)
         val intent = Intent(context, TransferService::class.java).apply {
             action = TransferService.ACTION_START
