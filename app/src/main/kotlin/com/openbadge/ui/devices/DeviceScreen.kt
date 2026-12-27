@@ -44,7 +44,7 @@ import com.openbadge.data.LocalPreferences
 import com.openbadge.data.SavedBadge
 import com.openbadge.transfer.TransferState
 import com.openbadge.ui.components.SectionHeader
-import com.openbadge.ui.components.StorageSpaceCard
+import com.openbadge.ui.components.StorageSpaceReadout
 
 @Composable
 fun DeviceScreen(
@@ -305,7 +305,7 @@ private fun ProfileCard(
                 Text(stringResource(R.string.profile_algorithm, algorithmLabel(dial.imageAlgorithm)))
                 if (dial.shortPkgLength > 0) Text(stringResource(R.string.profile_chunk, dial.shortPkgLength))
             } ?: Text(stringResource(R.string.profile_no_dial_info), color = MaterialTheme.colorScheme.error)
-            profile.remainSpaceBytes?.let { StorageSpaceCard(it) }
+            profile.remainSpaceBytes?.let { StorageSpaceReadout(it, Modifier.padding(top = 4.dp)) }
         }
     }
 }

@@ -122,17 +122,6 @@ fun MediaScreen(
 
         freeSpaceBytes?.let { StorageSpaceCard(it) }
 
-        MediaLibrarySection(
-            assets = mediaAssets,
-            history = transferHistory,
-            cacheBytes = preparedCacheBytes,
-            onSelect = onSelectAsset,
-            onToggleFavorite = onToggleFavorite,
-            onDelete = onDeleteAsset,
-            onClearHistory = onClearHistory,
-            onClearCache = onClearPreparedCache,
-        )
-
         if (selectedBadge == null) {
             EmptyMediaState(onOpenDevices = onOpenDevices)
         } else if (dialInfo == null) {
@@ -166,6 +155,17 @@ fun MediaScreen(
                 onApplyCrop = onApplyCrop,
             )
         }
+
+        MediaLibrarySection(
+            assets = mediaAssets,
+            history = transferHistory,
+            cacheBytes = preparedCacheBytes,
+            onSelect = onSelectAsset,
+            onToggleFavorite = onToggleFavorite,
+            onDelete = onDeleteAsset,
+            onClearHistory = onClearHistory,
+            onClearCache = onClearPreparedCache,
+        )
     }
 }
 

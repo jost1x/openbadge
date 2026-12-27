@@ -58,7 +58,7 @@ fun ImageCropDialog(
                 Canvas(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 180.dp, max = 360.dp)
+                        .heightIn(min = 140.dp, max = 280.dp)
                         .onSizeChanged { canvasSize = it }
                         .pointerInput(preview, dialAspectRatio, canvasSize) {
                             var resizing = false
