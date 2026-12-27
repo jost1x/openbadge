@@ -1,4 +1,4 @@
-package com.openbadge.core.bluetooth
+package com.openbadge.core.protocol.transport
 
 import kotlinx.coroutines.flow.Flow
 
@@ -31,7 +31,7 @@ interface BadgeConnection {
     /** Largest payload that fits in a single write of the RX characteristic. */
     val maxWriteLength: Int
 
-    /** Connection state; completes/throws when the link drops. */
+    /** Emits once when the link drops; completes when [close] was called. */
     val disconnects: Flow<Unit>
 
     /** Writes one complete frame to the RX (write) characteristic. */
@@ -42,9 +42,9 @@ interface BadgeConnection {
 }
 
 /**
- * Transport boundary for scanning and connecting. Keeps the Nordic Kotlin BLE
- * library behind this interface so the protocol and transfer layers stay
- * framework-independent and testable with fakes.
+ * Transport boundary for scanning and connecting. Keeping this interface in
+ * the pure-Kotlin protocol module lets the transfer engine compile and test
+ * without Android; the Nordic implementation lives in `:core:bluetooth`.
  */
 interface BadgeTransport {
     /**

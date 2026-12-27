@@ -111,12 +111,21 @@ object DialUpload {
     fun buildStatusRequest(): ByteArray =
         FitProFrameCodec.encode(FitPro.DIAL_INFO_MODULE, FitPro.InfoCmd.STATUS)
 
+    /**
+     * Encodes a device-side status response frame. Real badges generate these
+     * in firmware; fakes and test harnesses use this to answer the phone.
+     */
+    fun buildStatusFrame(statusCode: Long): ByteArray {
+        val payload = ByteArray(4)
+        putU32BE(payload, 0, statusCode)
+        return FitProFrameCodec.encode(FitPro.DIAL_INFO_MODULE, FitPro.InfoCmd.STATUS, payload)
+    }
+
     /** Free dial-space query frame (`0x20`/cmd 4). */
     fun buildRemainSpaceRequest(): ByteArray =
         FitProFrameCodec.encode(FitPro.DIAL_INFO_MODULE, FitPro.InfoCmd.REMAIN_SPACE)
 
-    /** Post-connect legacy pair frame: `CD 00 06 12 01 0A 00 01 02`. */
-    fun buildLegacyPairFrame(): ByteArray =
+    /** Post-connect legacy pair frame: `CD 00 06 12 01 0A 00 01 02`. */    fun buildLegacyPairFrame(): ByteArray =
         FitProFrameCodec.encode(moduleId = 0x12, commandId = 0x0A, payload = byteArrayOf(0x02))
 
     /** Short legacy probe frame on module `0x1A`. */

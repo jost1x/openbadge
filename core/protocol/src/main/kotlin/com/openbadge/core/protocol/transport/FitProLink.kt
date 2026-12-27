@@ -1,4 +1,4 @@
-package com.openbadge.core.bluetooth
+package com.openbadge.core.protocol.transport
 
 import com.openbadge.core.protocol.DialInfo
 import com.openbadge.core.protocol.DialUpload
@@ -21,6 +21,12 @@ import kotlinx.coroutines.withTimeoutOrNull
  * physical badge before any transfer engine exists.
  */
 class FitProLink(private val connection: BadgeConnection) {
+
+    /** Largest single-write payload of the underlying connection. */
+    val maxWriteLength: Int get() = connection.maxWriteLength
+
+    /** The wrapped connection (used by the transfer engine for writes). */
+    val badgeConnection: BadgeConnection get() = connection
 
     /** Complete frames reassembled from the raw notification stream. */
     val frames: Flow<FitProFrame> = flow {

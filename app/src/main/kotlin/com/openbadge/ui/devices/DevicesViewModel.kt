@@ -5,10 +5,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
-import com.openbadge.core.bluetooth.BadgeConnection
-import com.openbadge.core.bluetooth.BadgeTransport
-import com.openbadge.core.bluetooth.DiscoveredDevice
-import com.openbadge.core.bluetooth.FitProLink
+import com.openbadge.core.protocol.transport.BadgeConnection
+import com.openbadge.core.protocol.transport.BadgeTransport
+import com.openbadge.core.protocol.transport.DiscoveredDevice
+import com.openbadge.core.protocol.transport.FitProLink
 import com.openbadge.core.protocol.DialInfo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

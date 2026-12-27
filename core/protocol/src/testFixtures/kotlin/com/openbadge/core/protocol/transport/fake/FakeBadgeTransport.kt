@@ -1,24 +1,22 @@
-package com.openbadge.core.bluetooth.fake
+package com.openbadge.core.protocol.transport.fake
 
-import com.openbadge.core.bluetooth.BadgeConnection
-import com.openbadge.core.bluetooth.BadgeTransport
-import com.openbadge.core.bluetooth.DiscoveredDevice
+import com.openbadge.core.protocol.transport.BadgeConnection
+import com.openbadge.core.protocol.transport.BadgeTransport
+import com.openbadge.core.protocol.transport.DiscoveredDevice
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * In-memory [BadgeTransport] used by debug builds' device preview and by unit
- * tests of the transfer engine. NOT production BLE: the shipping transport is
- * the Nordic-backed implementation bound at the DI layer.
- *
- * The fake records every frame written by the phone (via [writtenFrames]) and
- * lets the test drive device replies by calling [notify], which emits raw
- * notification chunks — including split delivery to exercise frame
- * reassembly.
+ * In-memory [BadgeTransport] for unit tests (published only as test fixtures,
+ * never in the app). The fake records every frame written by the phone (via
+ * [FakeBadgeConnection.writtenFrames]) and lets the test drive device replies
+ * with [FakeBadgeConnection.notify], including split delivery to exercise
+ * frame reassembly.
  */
 class FakeBadgeTransport(
     private val devices: List<DiscoveredDevice> = listOf(
@@ -29,8 +27,7 @@ class FakeBadgeTransport(
     /** Connections opened through this transport, in order. */
     val connections = mutableListOf<FakeBadgeConnection>()
 
-    override fun scan(): Flow<DiscoveredDevice> =
-        kotlinx.coroutines.flow.flowOf(*devices.toTypedArray())
+    override fun scan(): Flow<DiscoveredDevice> = flowOf(*devices.toTypedArray())
 
     override suspend fun connect(device: DiscoveredDevice): BadgeConnection =
         FakeBadgeConnection().also { connections += it }
@@ -50,14 +47,20 @@ class FakeBadgeConnection : BadgeConnection {
     private val writeLock = Mutex()
     private val frames = mutableListOf<ByteArray>()
 
+    /** Optional hook invoked after each recorded write (for device sims). */
+    var onWrite: (suspend (ByteArray) -> Unit)? = null
+
     /** All frames written by the phone so far (copied snapshots). */
     suspend fun writtenFrames(): List<ByteArray> = writeLock.withLock { frames.map { it.copyOf() } }
 
     /** Simulates the device sending [data], optionally split into fragments. */
     fun notify(data: ByteArray, fragmentSize: Int = data.size) {
-        data.asList()
-            .chunked(fragmentSize.coerceAtLeast(1))
-            .forEach { _incoming.trySend(it.toByteArray()) }
+        var offset = 0
+        while (offset < data.size) {
+            val end = minOf(offset + fragmentSize.coerceAtLeast(1), data.size)
+            _incoming.trySend(data.copyOfRange(offset, end))
+            offset = end
+        }
     }
 
     /** Simulates an unsolicited disconnect. */
@@ -68,6 +71,7 @@ class FakeBadgeConnection : BadgeConnection {
 
     override suspend fun write(data: ByteArray) {
         writeLock.withLock { frames += data.copyOf() }
+        onWrite?.invoke(data)
     }
 
     override suspend fun close() {

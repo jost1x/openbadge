@@ -1,12 +1,12 @@
-package com.openbadge.core.bluetooth
+package com.openbadge.core.protocol.transport
 
 import com.openbadge.core.protocol.DialUpload
 import com.openbadge.core.protocol.FitPro
 import com.openbadge.core.protocol.FitProFrame
 import com.openbadge.core.protocol.FitProFrameCodec
 import com.openbadge.core.protocol.PacketAssembler
-import com.openbadge.core.bluetooth.fake.FakeBadgeConnection
-import com.openbadge.core.bluetooth.fake.FakeBadgeTransport
+import com.openbadge.core.protocol.transport.fake.FakeBadgeConnection
+import com.openbadge.core.protocol.transport.fake.FakeBadgeTransport
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent

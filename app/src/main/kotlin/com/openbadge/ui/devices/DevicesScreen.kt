@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openbadge.R
-import com.openbadge.core.bluetooth.DiscoveredDevice
+import com.openbadge.core.protocol.transport.DiscoveredDevice
 import com.openbadge.core.protocol.ImageAlgorithm
 
 /**

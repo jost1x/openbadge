@@ -1,7 +1,7 @@
 package com.openbadge.core.bluetooth.di
 
 import android.content.Context
-import com.openbadge.core.bluetooth.BadgeTransport
+import com.openbadge.core.protocol.transport.BadgeTransport
 import com.openbadge.core.bluetooth.nordic.NordicBadgeTransport
 import com.openbadge.core.common.di.ApplicationScope
 import dagger.Binds

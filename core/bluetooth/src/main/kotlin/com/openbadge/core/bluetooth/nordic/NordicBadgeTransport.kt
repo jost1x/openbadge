@@ -1,8 +1,8 @@
 package com.openbadge.core.bluetooth.nordic
 
-import com.openbadge.core.bluetooth.BadgeConnection
-import com.openbadge.core.bluetooth.BadgeTransport
-import com.openbadge.core.bluetooth.DiscoveredDevice
+import com.openbadge.core.protocol.transport.BadgeConnection
+import com.openbadge.core.protocol.transport.BadgeTransport
+import com.openbadge.core.protocol.transport.DiscoveredDevice
 import com.openbadge.core.bluetooth.UartUuids
 import com.openbadge.core.common.di.ApplicationScope
 import com.openbadge.core.protocol.looksLikeFitProBadge
