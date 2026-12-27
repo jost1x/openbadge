@@ -52,4 +52,13 @@
     <string name="notification_channel_transfers">Badge transfers</string>
     <string name="notification_transfer_title">Sending image to badge</string>
     <string name="transfer_notification_progress">%1$d / %2$d bytes</string>
+
+    <string name="device_status_verification_failed">The badge could not verify the transferred image. Try again.</string>
+    <string name="device_status_battery_low">Badge battery is too low to receive an image. Charge it first.</string>
+    <string name="device_status_charging">The badge rejects transfers while charging. Unplug the power cable and retry.</string>
+    <string name="device_status_no_space">The badge reported insufficient storage during the transfer.</string>
+    <string name="device_status_theme_limit">The badge reached its theme/image limit.</string>
+    <string name="device_status_duplicate">The badge reported a duplicate upload.</string>
+    <string name="device_status_theme_not_found">The badge reported that the theme id was not found.</string>
+    <string name="device_status_too_frequent">Transfers are too frequent; wait a moment and retry.</string>
 </resources>

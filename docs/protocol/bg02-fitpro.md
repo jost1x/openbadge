@@ -93,9 +93,14 @@ Each item is tagged:
   still-image upload succeeded end-to-end**: blob `u32BE(len)+JPEG`, START
   (dialId 5538, dialType 2, flags 0x08) → ACK 1000 → per-chunk DATA → ACK
   1000+seq → FINISH (byteSum) → status 2, and the badge displayed the image.
-  This validates the entire `:core:protocol` + `:core:transfer` interpretation
-  against physical firmware, including byte-sum semantics and one-frame-per-
-  write framing.
+  and the badge displays the image. This validates the entire
+  `:core:protocol` + `:core:transfer` interpretation against physical
+  firmware, including byte-sum semantics and one-frame-per-write framing.
+- **[HW-VERIFIED 2026-12-27]** Charging state: an upload started while the
+  badge was powered returned terminal status `4` and the app surfaced it;
+  unplug-and-retry succeeds. Cancelling mid-transfer leaves the badge
+  responsive (no frozen dial observed); per protocol rules the interrupted
+  upload is not resumable and must be restarted.
 - **[HW-VERIFIED 2026-12-26, user's unit `90:AA:E6:9E:EF:1B`]** The physical
   BG02 answers the dial-info query parsed by `:core:protocol` with:
   **240×240**, **algorithm 4 (JPEG baseline 4:4:4)**, short-pkg hint

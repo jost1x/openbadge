@@ -154,10 +154,27 @@ class TransferService : Service() {
         is UploadFailure.DeviceRejected -> when (val status = reason.status) {
             is DialStatus.OutOfStorage ->
                 getString(R.string.transfer_error_no_space, status.freeBytes ?: 0L)
-            is DialStatus.Error -> DialStatus.messageFor(status.code)
+            is DialStatus.Error -> describeDeviceStatus(status.code)
             else -> getString(R.string.transfer_error_unknown_status, status)
         }
         UploadFailure.InvalidPayload -> getString(R.string.transfer_error_invalid_payload)
+    }
+
+    /**
+     * Firmware terminal status codes (`0x20`/cmd 1 replies) to localized text.
+     * The numeric meanings are hardware-confirmed on the BG02 (e.g. 4 during
+     * charging); `DialStatus.messageFor` remains the pure-module fallback.
+     */
+    private fun describeDeviceStatus(code: Int): String = when (code) {
+        1 -> getString(R.string.device_status_verification_failed)
+        3 -> getString(R.string.device_status_battery_low)
+        4 -> getString(R.string.device_status_charging)
+        5 -> getString(R.string.device_status_no_space)
+        6 -> getString(R.string.device_status_theme_limit)
+        7 -> getString(R.string.device_status_duplicate)
+        8 -> getString(R.string.device_status_theme_not_found)
+        9 -> getString(R.string.device_status_too_frequent)
+        else -> DialStatus.messageFor(code)
     }
 
     // ------------------------------------------------------------------

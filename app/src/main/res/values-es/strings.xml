@@ -50,4 +50,13 @@
     <string name="notification_channel_transfers">Transferencias a la insignia</string>
     <string name="notification_transfer_title">Enviando imagen a la insignia</string>
     <string name="transfer_notification_progress">%1$d / %2$d bytes</string>
+
+    <string name="device_status_verification_failed">La insignia no pudo verificar la imagen transferida. Inténtalo de nuevo.</string>
+    <string name="device_status_battery_low">La batería de la insignia es demasiado baja para recibir imágenes. Cárgala primero.</string>
+    <string name="device_status_charging">La insignia rechaza transferencias mientras carga. Desconecta el cable de alimentación y reintenta.</string>
+    <string name="device_status_no_space">La insignia informó falta de espacio durante la transferencia.</string>
+    <string name="device_status_theme_limit">La insignia alcanzó su límite de temas/imágenes.</string>
+    <string name="device_status_duplicate">La insignia informó una carga duplicada.</string>
+    <string name="device_status_theme_not_found">La insignia informó que no encontró el identificador de tema.</string>
+    <string name="device_status_too_frequent">Demasiadas transferencias seguidas; espera un momento y reintenta.</string>
 </resources>
