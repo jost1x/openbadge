@@ -39,10 +39,13 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:protocol"))
+    implementation(project(":core:transfer"))
+    implementation(project(":core:media"))
     implementation(project(":core:bluetooth"))
     implementation(project(":core:designsystem"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

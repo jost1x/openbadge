@@ -3,6 +3,7 @@ package com.openbadge.ui.devices
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
 import com.openbadge.core.protocol.transport.BadgeConnection
@@ -10,11 +11,16 @@ import com.openbadge.core.protocol.transport.BadgeTransport
 import com.openbadge.core.protocol.transport.DiscoveredDevice
 import com.openbadge.core.protocol.transport.FitProLink
 import com.openbadge.core.protocol.DialInfo
+import com.openbadge.core.common.di.IoDispatcher
+import com.openbadge.transfer.BadgeImageLoader
+import com.openbadge.transfer.TransferController
+import com.openbadge.transfer.TransferState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,16 +29,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Bluetooth runtime permissions required by the current Android version. */
-object BlePermissions {
-    fun required(): Array<String> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+/** Runtime permissions required on the current Android version. */
+object AppPermissions {
+    fun required(): Array<String> {
+        val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         } else {
             // Scanning requires location on Android 11 and below; declared
             // with maxSdkVersion=30 in the manifest.
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            base + Manifest.permission.POST_NOTIFICATIONS
+        } else {
+            base
+        }
+    }
 
     fun hasAll(context: Context): Boolean =
         required().all {
@@ -41,15 +53,32 @@ object BlePermissions {
 }
 
 /**
- * Drives the first hardware-verification slice: scan → connect → read the
- * device profile (dial-info query). No transfers yet; the screen must not
- * promise them.
+ * Owns the badge workflow: scan → connect → read profile → prepare image →
+ * upload via the foreground service. Image preparation runs on the IO
+ * dispatcher; the upload itself lives in `TransferService` so it survives
+ * the screen leaving.
  */
 @HiltViewModel
 class DevicesViewModel @Inject constructor(
     private val transport: BadgeTransport,
+    private val imageLoader: BadgeImageLoader,
+    private val transferController: TransferController,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+
+    /** State of the selected image while it is decoded and encoded. */
+    sealed interface ImageState {
+        data object None : ImageState
+        data object Preparing : ImageState
+        data class Ready(
+            val jpeg: ByteArray,
+            val preview: android.graphics.Bitmap,
+            val sizeKb: Int,
+        ) : ImageState
+
+        data class Error(val message: String) : ImageState
+    }
 
     /** A successfully probed device. */
     data class DeviceProfile(
@@ -68,9 +97,15 @@ class DevicesViewModel @Inject constructor(
     )
 
     private val _state = MutableStateFlow(
-        UiState(hasPermission = BlePermissions.hasAll(context)),
+        UiState(hasPermission = AppPermissions.hasAll(context)),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
+
+    private val _image = MutableStateFlow<ImageState>(ImageState.None)
+    val image: StateFlow<ImageState> = _image.asStateFlow()
+
+    /** Transfer progress owned by the service, observed here. */
+    val transfer: StateFlow<TransferState> = transferController.state
 
     private var scanJob: Job? = null
     private var connectJob: Job? = null
@@ -78,12 +113,12 @@ class DevicesViewModel @Inject constructor(
 
     /** Called after the permission dialog resolves. */
     fun onPermissionResult() {
-        _state.update { it.copy(hasPermission = BlePermissions.hasAll(context)) }
+        _state.update { it.copy(hasPermission = AppPermissions.hasAll(context)) }
         if (_state.value.hasPermission) startScan()
     }
 
     fun startScan() {
-        if (!BlePermissions.hasAll(context) || scanJob?.isActive == true) return
+        if (!AppPermissions.hasAll(context) || scanJob?.isActive == true) return
         scanJob = viewModelScope.launch {
             try {
                 transport.scan().collect { device ->
@@ -110,6 +145,7 @@ class DevicesViewModel @Inject constructor(
         connectJob?.cancel()
         connectJob = viewModelScope.launch {
             stopScan()
+            _image.value = ImageState.None
             _state.update { it.copy(connectingAddress = device.address, profile = null, error = null) }
             try {
                 val badge = transport.connect(device)
@@ -134,6 +170,8 @@ class DevicesViewModel @Inject constructor(
     fun disconnect() {
         val badge = connection ?: return
         connection = null
+        _image.value = ImageState.None
+        if (transfer.value !is TransferState.Idle) transferController.dismiss()
         viewModelScope.launch {
             try {
                 badge.close()
@@ -143,6 +181,55 @@ class DevicesViewModel @Inject constructor(
             _state.update { it.copy(profile = null) }
             startScan()
         }
+    }
+
+    /** Decodes and encodes [uri] against the connected device's dial size. */
+    fun onImagePicked(uri: Uri) {
+        val dial = _state.value.profile?.dialInfo ?: return
+        _image.value = ImageState.Preparing
+        viewModelScope.launch(ioDispatcher) {
+            val result = runCatching {
+                imageLoader.prepare(uri, dial.width, dial.height)
+            }
+            _image.value = result.fold(
+                onSuccess = {
+                    ImageState.Ready(
+                        jpeg = it.jpeg,
+                        preview = it.preview,
+                        sizeKb = (it.jpeg.size + 512) / 1024,
+                    )
+                },
+                onFailure = { t ->
+                    if (t is CancellationException) throw t
+                    ImageState.Error(t.message ?: t.javaClass.simpleName)
+                },
+            )
+        }
+    }
+
+    fun onSendImage() {
+        val ready = _image.value as? ImageState.Ready ?: return
+        val device = _state.value.profile?.device ?: return
+        // The service reconnects and re-queries the profile itself; the UI
+        // connection is closed first so the device serves one link at a time.
+        connection?.let { badge ->
+            connection = null
+            viewModelScope.launch { runCatching { badge.close() } }
+        }
+        transferController.start(
+            context = context,
+            deviceAddress = device.address,
+            deviceName = device.name,
+            jpeg = ready.jpeg,
+        )
+    }
+
+    fun onCancelTransfer() = transferController.cancel(context)
+
+    fun dismissTransferStatus() = transferController.dismiss()
+
+    fun clearImage() {
+        _image.value = ImageState.None
     }
 
     fun clearError() = _state.update { it.copy(error = null) }

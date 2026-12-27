@@ -28,4 +28,28 @@
 
     <string name="error_title">Error</string>
     <string name="dismiss">Dismiss</string>
+
+    <string name="cancel">Cancel</string>
+    <string name="transfer_section_title">Send an image</string>
+    <string name="pick_image">Choose image</string>
+    <string name="pick_another">Choose another</string>
+    <string name="preparing_image">Preparing image…</string>
+    <string name="image_ready">Badge-ready JPEG: %1$d KB (target %2$d × %3$d)</string>
+    <string name="send">Send to badge</string>
+    <string name="transfer_phase_connecting">Connecting to badge…</string>
+    <string name="transfer_phase_profile">Reading device profile…</string>
+    <string name="transfer_phase_verifying">Waiting for device verification…</string>
+    <string name="transfer_sending">Sending… %1$d%% (%2$d / %3$d B)</string>
+    <string name="transfer_done">Image uploaded and verified by the badge.</string>
+    <string name="transfer_cancelled">Transfer cancelled.</string>
+    <string name="transfer_error_no_profile">The badge did not answer the profile query.</string>
+    <string name="transfer_error_timeout">The badge stopped acknowledging the transfer.</string>
+    <string name="transfer_error_connection_lost">Bluetooth link lost during transfer.</string>
+    <string name="transfer_error_ack_mismatch">Unexpected acknowledgement (%1$d expected, got %2$d).</string>
+    <string name="transfer_error_no_space">Not enough space on the badge (%1$d B free).</string>
+    <string name="transfer_error_unknown_status">Unexpected device status: %1$s.</string>
+    <string name="transfer_error_invalid_payload">Prepared image was rejected (internal error).</string>
+    <string name="notification_channel_transfers">Badge transfers</string>
+    <string name="notification_transfer_title">Sending image to badge</string>
+    <string name="transfer_notification_progress">%1$d / %2$d bytes</string>
 </resources>

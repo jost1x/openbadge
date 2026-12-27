@@ -26,4 +26,28 @@
 
     <string name="error_title">Error</string>
     <string name="dismiss">Descartar</string>
+
+    <string name="cancel">Cancelar</string>
+    <string name="transfer_section_title">Enviar una imagen</string>
+    <string name="pick_image">Elegir imagen</string>
+    <string name="pick_another">Elegir otra</string>
+    <string name="preparing_image">Preparando imagen…</string>
+    <string name="image_ready">JPEG listo para la insignia: %1$d KB (objetivo %2$d × %3$d)</string>
+    <string name="send">Enviar a la insignia</string>
+    <string name="transfer_phase_connecting">Conectando con la insignia…</string>
+    <string name="transfer_phase_profile">Leyendo el perfil del dispositivo…</string>
+    <string name="transfer_phase_verifying">Esperando verificación del dispositivo…</string>
+    <string name="transfer_sending">Enviando… %1$d%% (%2$d / %3$d B)</string>
+    <string name="transfer_done">Imagen enviada y verificada por la insignia.</string>
+    <string name="transfer_cancelled">Transferencia cancelada.</string>
+    <string name="transfer_error_no_profile">La insignia no respondió a la consulta de perfil.</string>
+    <string name="transfer_error_timeout">La insignia dejó de confirmar la transferencia.</string>
+    <string name="transfer_error_connection_lost">Se perdió el enlace Bluetooth durante la transferencia.</string>
+    <string name="transfer_error_ack_mismatch">Confirmación inesperada (se esperaba %1$d, llegó %2$d).</string>
+    <string name="transfer_error_no_space">No hay espacio suficiente en la insignia (%1$d B libres).</string>
+    <string name="transfer_error_unknown_status">Estado del dispositivo inesperado: %1$s.</string>
+    <string name="transfer_error_invalid_payload">La imagen preparada fue rechazada (error interno).</string>
+    <string name="notification_channel_transfers">Transferencias a la insignia</string>
+    <string name="notification_transfer_title">Enviando imagen a la insignia</string>
+    <string name="transfer_notification_progress">%1$d / %2$d bytes</string>
 </resources>

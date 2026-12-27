@@ -1,19 +1,20 @@
 package com.openbadge.ui.devices
 
-import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,15 +28,19 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openbadge.R
+import com.openbadge.core.protocol.DialInfo
 import com.openbadge.core.protocol.transport.DiscoveredDevice
 import com.openbadge.core.protocol.ImageAlgorithm
+import com.openbadge.transfer.TransferState
 
 /**
  * Device discovery and profile readout: the first feature that can be
@@ -47,11 +52,16 @@ import com.openbadge.core.protocol.ImageAlgorithm
 fun DevicesScreen(modifier: Modifier = Modifier) {
     val viewModel: DevicesViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val imageState by viewModel.image.collectAsStateWithLifecycle()
+    val transferState by viewModel.transfer.collectAsStateWithLifecycle()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { viewModel.onPermissionResult() }
+
+    val pickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> uri?.let(viewModel::onImagePicked) }
 
     LaunchedEffect(Unit) {
         if (state.hasPermission) viewModel.startScan()
@@ -64,6 +74,7 @@ fun DevicesScreen(modifier: Modifier = Modifier) {
             modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -78,13 +89,13 @@ fun DevicesScreen(modifier: Modifier = Modifier) {
                             stringResource(R.string.permission_needed_body),
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        Button(onClick = { permissionLauncher.launch(BlePermissions.required()) }) {
+                        Button(onClick = { permissionLauncher.launch(AppPermissions.required()) }) {
                             Text(stringResource(R.string.permission_action))
                         }
                     }
                 }
             } else {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(
                             if (state.scanning) R.string.scanning else R.string.scan_paused,
@@ -173,6 +184,21 @@ fun DevicesScreen(modifier: Modifier = Modifier) {
                     }
                 }
 
+                state.profile?.dialInfo?.let { dial ->
+                    TransferSection(
+                        imageState = imageState,
+                        transferState = transferState,
+                        dial = dial,
+                        onPickImage = { pickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        ) },
+                        onSend = viewModel::onSendImage,
+                        onCancelTransfer = viewModel::onCancelTransfer,
+                        onDismissTransfer = viewModel::dismissTransferStatus,
+                        onClearImage = viewModel::clearImage,
+                    )
+                }
+
                 if (state.devices.isEmpty() && state.scanning && state.profile == null) {
                     Text(
                         stringResource(R.string.no_devices),
@@ -181,17 +207,15 @@ fun DevicesScreen(modifier: Modifier = Modifier) {
                     )
                 }
 
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(state.devices, key = { it.address }) { device ->
-                        DeviceRow(
-                            device = device,
-                            enabled = state.connectingAddress == null && state.profile == null,
-                            onClick = { viewModel.connect(device) },
-                        )
-                    }
+                state.devices.forEach { device ->
+                    DeviceRow(
+                        device = device,
+                        enabled = state.connectingAddress == null &&
+                            state.profile == null &&
+                            transferState !is TransferState.Sending &&
+                            transferState !is TransferState.Running,
+                        onClick = { viewModel.connect(device) },
+                    )
                 }
             }
         }
@@ -213,7 +237,7 @@ private fun DeviceRow(
             Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -238,3 +262,155 @@ private fun algorithmLabel(algorithm: ImageAlgorithm): String = stringResource(
         ImageAlgorithm.JIELI_BR28 -> R.string.algorithm_br28
     },
 )
+
+/**
+ * Image preparation + upload controls, shown only for a connected device
+ * with a readable JPEG-algorithm profile.
+ */
+@Composable
+private fun TransferSection(
+    imageState: DevicesViewModel.ImageState,
+    transferState: TransferState,
+    dial: DialInfo,
+    onPickImage: () -> Unit,
+    onSend: () -> Unit,
+    onCancelTransfer: () -> Unit,
+    onDismissTransfer: () -> Unit,
+    onClearImage: () -> Unit,
+) {
+    val busy = transferState is TransferState.Sending ||
+        transferState is TransferState.Running ||
+        transferState is TransferState.Verifying
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
+            Text(
+                stringResource(R.string.transfer_section_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+
+            when (imageState) {
+                DevicesViewModel.ImageState.None ->
+                    OutlinedButton(onClick = onPickImage, enabled = !busy) {
+                        Text(stringResource(R.string.pick_image))
+                    }
+
+                DevicesViewModel.ImageState.Preparing -> {
+                    Text(
+                        stringResource(R.string.preparing_image),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+
+                is DevicesViewModel.ImageState.Error -> {
+                    Text(
+                        imageState.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button(onClick = onPickImage) {
+                        Text(stringResource(R.string.pick_another))
+                    }
+                }
+
+                is DevicesViewModel.ImageState.Ready -> {
+                    Image(
+                        bitmap = imageState.preview.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.size(120.dp),
+                        contentScale = ContentScale.Fit,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.image_ready,
+                            imageState.sizeKb,
+                            dial.width,
+                            dial.height,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onSend, enabled = !busy) {
+                            Text(stringResource(R.string.send))
+                        }
+                        OutlinedButton(onClick = onPickImage, enabled = !busy) {
+                            Text(stringResource(R.string.pick_another))
+                        }
+                    }
+                }
+            }
+
+            when (transferState) {
+                is TransferState.Running -> {
+                    Text(
+                        stringResource(
+                            when (transferState.label) {
+                                com.openbadge.transfer.SetupPhase.Connecting ->
+                                    R.string.transfer_phase_connecting
+                                com.openbadge.transfer.SetupPhase.ReadingProfile ->
+                                    R.string.transfer_phase_profile
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+
+                is TransferState.Sending -> {
+                    val percent = if (transferState.totalBytes > 0) {
+                        transferState.bytesSent * 100 / transferState.totalBytes
+                    } else {
+                        0
+                    }
+                    Text(
+                        stringResource(
+                            R.string.transfer_sending,
+                            percent,
+                            transferState.bytesSent,
+                            transferState.totalBytes,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    LinearProgressIndicator(
+                        progress = { transferState.bytesSent.toFloat() /
+                            transferState.totalBytes.coerceAtLeast(1) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(onClick = onCancelTransfer) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+
+                TransferState.Verifying -> Text(
+                    stringResource(R.string.transfer_phase_verifying),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+
+                TransferState.Success -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.transfer_done),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = onDismissTransfer) { Text("✓") }
+                }
+
+                is TransferState.Error -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        transferState.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = onDismissTransfer) {
+                        Text(stringResource(R.string.dismiss))
+                    }
+                }
+
+                TransferState.Idle -> Unit
+            }
+        }
+    }
+}
