@@ -34,6 +34,7 @@
     <string name="preparing_image">Preparando imagen…</string>
     <string name="image_ready">JPEG listo para la insignia: %1$d KB (objetivo %2$d × %3$d)</string>
     <string name="send">Enviar a la insignia</string>
+    <string name="send_test_animation">Experimental: enviar animación de prueba (2 fotogramas)</string>
     <string name="transfer_phase_connecting">Conectando con la insignia…</string>
     <string name="transfer_phase_profile">Leyendo el perfil del dispositivo…</string>
     <string name="transfer_phase_verifying">Esperando verificación del dispositivo…</string>

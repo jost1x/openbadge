@@ -53,8 +53,14 @@ class TransferController @Inject constructor() {
         private set
 
     /** Queue payload and start the foreground service. */
-    fun start(context: Context, deviceAddress: String, deviceName: String?, jpeg: ByteArray) {
-        pending = PendingTransfer(deviceAddress, deviceName, jpeg)
+    fun start(
+        context: Context,
+        deviceAddress: String,
+        deviceName: String?,
+        payload: ByteArray,
+        isAnimation: Boolean = false,
+    ) {
+        pending = PendingTransfer(deviceAddress, deviceName, payload, isAnimation)
         lastProgress = null
         _state.value = TransferState.Running(SetupPhase.Connecting)
         val intent = Intent(context, TransferService::class.java).apply {
@@ -116,7 +122,8 @@ class TransferController @Inject constructor() {
     internal data class PendingTransfer(
         val address: String,
         val name: String?,
-        val jpeg: ByteArray,
+        val payload: ByteArray,
+        val isAnimation: Boolean,
     ) {
         override fun equals(other: Any?) = this === other
         override fun hashCode() = System.identityHashCode(this)

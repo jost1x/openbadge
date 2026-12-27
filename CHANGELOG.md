@@ -4,6 +4,19 @@ All notable changes to OpenBadge are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `MjpegAviWriter` in `:core:media`: pure-Kotlin MJPEG-in-AVI (RIFF) container
+  with strict structural tests that re-parse the emitted file (headers,
+  per-frame `00dc` chunks, even alignment, `idx1` offsets).
+- `:core:transfer`: generic blob upload split into `uploadImage` /
+  `uploadAnimation` (`dialType` 1); test asserting the AVI dial type in the
+  START frame.
+- App: experimental "send 2-frame test animation" probe to verify on physical
+  hardware whether the BG02 firmware plays AVI dials (the documented app path
+  exists, but playback was never hardware-confirmed).
+
 ## [0.1.0] - 2026-12-27
 
 First functional release. A still image can be prepared on-device and

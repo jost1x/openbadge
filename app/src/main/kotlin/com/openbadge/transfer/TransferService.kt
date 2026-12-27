@@ -94,26 +94,40 @@ class TransferService : Service() {
                 ?: throw IllegalStateException(getString(R.string.transfer_error_no_profile))
             val freeSpace = link.queryRemainSpace()
 
-            val outcome = DialUploader(link).upload(
-                encodedImage = pending.jpeg,
-                profile = profile,
-                freeSpaceBytes = freeSpace,
-                onProgress = { sent, total ->
-                    if (controller.publishProgress(sent, total)) {
-                        notifyProgress(
-                            getString(R.string.transfer_notification_progress, sent, total),
-                            sent,
-                            total,
-                        )
-                    }
-                },
-                onPhase = { phase ->
-                    if (phase == DialUploader.Phase.Verifying) {
-                        controller.publishVerifying()
-                        notifyProgress(getString(R.string.transfer_phase_verifying))
-                    }
-                },
-            )
+            val progress: (Int, Int) -> Unit = { sent, total ->
+                if (controller.publishProgress(sent, total)) {
+                    notifyProgress(
+                        getString(R.string.transfer_notification_progress, sent, total),
+                        sent,
+                        total,
+                    )
+                }
+            }
+            val phase: (DialUploader.Phase) -> Unit = { p ->
+                if (p == DialUploader.Phase.Verifying) {
+                    controller.publishVerifying()
+                    notifyProgress(getString(R.string.transfer_phase_verifying))
+                }
+            }
+
+            val uploader = DialUploader(link)
+            val outcome = if (pending.isAnimation) {
+                uploader.uploadAnimation(
+                    aviBytes = pending.payload,
+                    profile = profile,
+                    freeSpaceBytes = freeSpace,
+                    onProgress = progress,
+                    onPhase = phase,
+                )
+            } else {
+                uploader.uploadImage(
+                    encodedImage = pending.payload,
+                    profile = profile,
+                    freeSpaceBytes = freeSpace,
+                    onProgress = progress,
+                    onPhase = phase,
+                )
+            }
 
             when (outcome) {
                 UploadOutcome.Completed -> {

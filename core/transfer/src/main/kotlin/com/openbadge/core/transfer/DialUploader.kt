@@ -35,25 +35,67 @@ class DialUploader(private val link: FitProLink) {
     /** Coarse phases matching the milestone state machine's transfer segment. */
     enum class Phase { Starting, Transferring, Verifying }
 
-    suspend fun upload(
+    /**
+     * Uploads an encoded still image (algorithm-driven dial type: JPEG for
+     * algorithm 4, packed resource otherwise).
+     */
+    suspend fun uploadImage(
         encodedImage: ByteArray,
         profile: DialInfo,
         freeSpaceBytes: Long? = null,
         onProgress: (bytesSent: Int, totalBytes: Int) -> Unit = { _, _ -> },
         onPhase: (Phase) -> Unit = {},
     ): UploadOutcome {
-        if (encodedImage.isEmpty()) {
-            return UploadOutcome.Failed(UploadFailure.InvalidPayload)
-        }
-        val blob = DialUpload.buildFileBlob(encodedImage)
-        if (freeSpaceBytes != null && blob.size.toLong() > freeSpaceBytes) {
-            return UploadOutcome.Failed(UploadFailure.InsufficientSpace(freeSpaceBytes))
-        }
-
         val dialType = when (profile.imageAlgorithm) {
             com.openbadge.core.protocol.ImageAlgorithm.JPEG_444 -> DialUpload.DialType.JPEG
             else -> DialUpload.DialType.RESOURCE
         }
+        return upload(
+            payload = encodedImage,
+            dialType = dialType,
+            profile = profile,
+            freeSpaceBytes = freeSpaceBytes,
+            onProgress = onProgress,
+            onPhase = onPhase,
+        )
+    }
+
+    /** Uploads an MJPEG/AVI animation blob (`dialType` 1). */
+    suspend fun uploadAnimation(
+        aviBytes: ByteArray,
+        profile: DialInfo,
+        freeSpaceBytes: Long? = null,
+        onProgress: (bytesSent: Int, totalBytes: Int) -> Unit = { _, _ -> },
+        onPhase: (Phase) -> Unit = {},
+    ): UploadOutcome = upload(
+        payload = aviBytes,
+        dialType = DialUpload.DialType.AVI,
+        profile = profile,
+        freeSpaceBytes = freeSpaceBytes,
+        onProgress = onProgress,
+        onPhase = onPhase,
+    )
+
+    /**
+     * Generic dial-file upload of [payload] (the blob is wrapped as
+     * `u32BE(len) || payload`), strict acknowledgements enforced throughout.
+     */
+    suspend fun upload(
+        payload: ByteArray,
+        dialType: Int,
+        profile: DialInfo,
+        freeSpaceBytes: Long? = null,
+        onProgress: (bytesSent: Int, totalBytes: Int) -> Unit = { _, _ -> },
+        onPhase: (Phase) -> Unit = {},
+    ): UploadOutcome {
+        if (payload.isEmpty()) {
+            return UploadOutcome.Failed(UploadFailure.InvalidPayload)
+        }
+        val blob = DialUpload.buildFileBlob(payload)
+        if (freeSpaceBytes != null && blob.size.toLong() > freeSpaceBytes) {
+            return UploadOutcome.Failed(UploadFailure.InsufficientSpace(freeSpaceBytes))
+        }
+
         val chunkSize = DialUpload.chunkSize(profile, link.maxWriteLength)
         val chunks = DialUpload.chunkBlob(blob, chunkSize)
 

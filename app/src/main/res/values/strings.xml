@@ -36,6 +36,7 @@
     <string name="preparing_image">Preparing image…</string>
     <string name="image_ready">Badge-ready JPEG: %1$d KB (target %2$d × %3$d)</string>
     <string name="send">Send to badge</string>
+    <string name="send_test_animation">Experimental: send 2-frame test animation</string>
     <string name="transfer_phase_connecting">Connecting to badge…</string>
     <string name="transfer_phase_profile">Reading device profile…</string>
     <string name="transfer_phase_verifying">Waiting for device verification…</string>

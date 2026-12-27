@@ -193,6 +193,7 @@ fun DevicesScreen(modifier: Modifier = Modifier) {
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                         ) },
                         onSend = viewModel::onSendImage,
+                        onSendTestAnimation = viewModel::onSendTestAnimation,
                         onCancelTransfer = viewModel::onCancelTransfer,
                         onDismissTransfer = viewModel::dismissTransferStatus,
                         onClearImage = viewModel::clearImage,
@@ -274,6 +275,7 @@ private fun TransferSection(
     dial: DialInfo,
     onPickImage: () -> Unit,
     onSend: () -> Unit,
+    onSendTestAnimation: () -> Unit,
     onCancelTransfer: () -> Unit,
     onDismissTransfer: () -> Unit,
     onClearImage: () -> Unit,
@@ -339,6 +341,10 @@ private fun TransferSection(
                         }
                     }
                 }
+            }
+
+            OutlinedButton(onClick = onSendTestAnimation, enabled = !busy) {
+                Text(stringResource(R.string.send_test_animation))
             }
 
             when (transferState) {

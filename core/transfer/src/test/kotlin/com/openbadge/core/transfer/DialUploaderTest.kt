@@ -120,7 +120,7 @@ class DialUploaderTest {
         val progress = mutableListOf<Pair<Int, Int>>()
 
         val outcome = DialUploader(FitProLink(connection))
-            .upload(image, profile, freeSpaceBytes = 100_000,
+            .uploadImage(image, profile, freeSpaceBytes = 100_000,
                 onProgress = { s, t -> progress += s to t },
                 onPhase = { phases += it })
 
@@ -148,7 +148,7 @@ class DialUploaderTest {
     @Test
     fun `empty payload fails without writing`() = runTest {
         val connection = FakeBadgeConnection()
-        val outcome = DialUploader(FitProLink(connection)).upload(ByteArray(0), profile)
+        val outcome = DialUploader(FitProLink(connection)).uploadImage(ByteArray(0), profile)
         assertEquals(UploadOutcome.Failed(UploadFailure.InvalidPayload), outcome)
         assertTrue(connection.writtenFrames().isEmpty())
     }
@@ -157,7 +157,7 @@ class DialUploaderTest {
     fun `insufficient queried space aborts before start`() = runTest {
         val connection = FakeBadgeConnection()
         val outcome = DialUploader(FitProLink(connection))
-            .upload(image, profile, freeSpaceBytes = 10)
+            .uploadImage(image, profile, freeSpaceBytes = 10)
         assertEquals(UploadOutcome.Failed(UploadFailure.InsufficientSpace(10)), outcome)
         assertTrue(connection.writtenFrames().isEmpty())
     }
@@ -166,7 +166,7 @@ class DialUploaderTest {
     fun `charging rejection surfaces as device error code 4`() = runTest {
         val connection = FakeBadgeConnection()
         FakeDialDevice(connection, blob, Mode.RejectCharging)
-        val outcome = DialUploader(FitProLink(connection)).upload(image, profile)
+        val outcome = DialUploader(FitProLink(connection)).uploadImage(image, profile)
         val failure = (outcome as UploadOutcome.Failed).reason
         assertTrue(failure is UploadFailure.DeviceRejected)
         assertEquals(4, (failure as UploadFailure.DeviceRejected).let { (it.status as DialStatus.Error).code })
@@ -176,7 +176,7 @@ class DialUploaderTest {
     fun `out-of-storage band decodes free bytes`() = runTest {
         val connection = FakeBadgeConnection()
         FakeDialDevice(connection, blob, Mode.OutOfStorage)
-        val outcome = DialUploader(FitProLink(connection)).upload(image, profile)
+        val outcome = DialUploader(FitProLink(connection)).uploadImage(image, profile)
         val rejected = (outcome as UploadOutcome.Failed).reason as UploadFailure.DeviceRejected
         assertEquals(DialStatus.OutOfStorage(786_348L), rejected.status)
     }
@@ -185,7 +185,7 @@ class DialUploaderTest {
     fun `silent device times out after three status polls`() = runTest {
         val connection = FakeBadgeConnection()
         FakeDialDevice(connection, blob, Mode.Silent)
-        val outcome = DialUploader(FitProLink(connection)).upload(image, profile)
+        val outcome = DialUploader(FitProLink(connection)).uploadImage(image, profile)
         assertEquals(UploadOutcome.Failed(UploadFailure.Timeout), outcome)
 
         // Start + 3 poll requests (0x20/1), nothing else.
@@ -202,7 +202,7 @@ class DialUploaderTest {
     fun `acknowledgement with wrong sequence fails`() = runTest {
         val connection = FakeBadgeConnection()
         FakeDialDevice(connection, blob, Mode.WrongAckSeq)
-        val outcome = DialUploader(FitProLink(connection)).upload(image, profile)
+        val outcome = DialUploader(FitProLink(connection)).uploadImage(image, profile)
         assertEquals(
             UploadOutcome.Failed(UploadFailure.AckMismatch(expected = 1, received = 2)),
             outcome,
@@ -213,7 +213,26 @@ class DialUploaderTest {
     fun `link drop mid-transfer reports connection lost`() = runTest {
         val connection = FakeBadgeConnection()
         FakeDialDevice(connection, blob, Mode.DisconnectAfterStart)
-        val outcome = DialUploader(FitProLink(connection)).upload(image, profile)
+        val outcome = DialUploader(FitProLink(connection)).uploadImage(image, profile)
         assertEquals(UploadOutcome.Failed(UploadFailure.ConnectionLost), outcome)
+    }
+
+    @Test
+    fun `animation upload declares dialType AVI in the start frame`() = runTest {
+        val aviPayload = byteArrayOf(0x52, 0x49, 0x46, 0x46) + blob // opaque bytes
+        val connection = FakeBadgeConnection()
+        val outcome = DialUploader(FitProLink(connection))
+            .uploadAnimation(
+                aviBytes = aviPayload,
+                profile = profile,
+                freeSpaceBytes = 100_000,
+            )
+        // No device answering in this bare fake: it must fail on timeout, but
+        // the START frame payload must already carry dialType 1.
+        assertEquals(UploadOutcome.Failed(UploadFailure.Timeout), outcome)
+        val start = connection.writtenFrames()
+            .mapNotNull { FitProFrameCodec.decode(it) }
+            .first { it.moduleId == FitPro.DIAL_MODULE && it.commandId == FitPro.DialCmd.START }
+        assertEquals(1, start.payload[4].toInt()) // dialType AVI
     }
 }

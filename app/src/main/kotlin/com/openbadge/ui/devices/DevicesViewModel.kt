@@ -13,6 +13,7 @@ import com.openbadge.core.protocol.transport.FitProLink
 import com.openbadge.core.protocol.DialInfo
 import com.openbadge.core.common.di.IoDispatcher
 import com.openbadge.transfer.BadgeImageLoader
+import com.openbadge.transfer.TestAnimations
 import com.openbadge.transfer.TransferController
 import com.openbadge.transfer.TransferState
 import androidx.lifecycle.ViewModel
@@ -220,8 +221,39 @@ class DevicesViewModel @Inject constructor(
             context = context,
             deviceAddress = device.address,
             deviceName = device.name,
-            jpeg = ready.jpeg,
+            payload = ready.jpeg,
         )
+    }
+
+    /**
+     * Experimental v0.2.0 probe: a tiny two-frame animation (solid red/green
+     * at the dial size) built with the pure-Kotlin JPEG encoder and MJPEG/AVI
+     * writer, uploaded via `dialType` 1. Used to verify on hardware whether
+     * the firmware plays AVI dials before investing in the full GIF pipeline.
+     */
+    fun onSendTestAnimation() {
+        val device = _state.value.profile?.device ?: return
+        val dial = _state.value.profile?.dialInfo ?: return
+        viewModelScope.launch(ioDispatcher) {
+            val avi = runCatching { TestAnimations.twoFrame(dial.width, dial.height) }
+            val payload = avi.getOrNull() ?: run {
+                _image.value = ImageState.Error(
+                    avi.exceptionOrNull()?.message ?: "test animation failed",
+                )
+                return@launch
+            }
+            connection?.let { badge ->
+                connection = null
+                viewModelScope.launch { runCatching { badge.close() } }
+            }
+            transferController.start(
+                context = context,
+                deviceAddress = device.address,
+                deviceName = device.name,
+                payload = payload,
+                isAnimation = true,
+            )
+        }
     }
 
     fun onCancelTransfer() = transferController.cancel(context)
