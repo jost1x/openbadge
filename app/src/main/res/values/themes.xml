@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws the UI; this theme only removes the action bar and
+         sets the window background for the splash between cold start and
+         the first frame. -->
+    <style name="Theme.OpenBadge" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/brand_teal_dark</item>
+    </style>
+</resources>

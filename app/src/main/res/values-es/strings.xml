@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="foundation_title">Base del proyecto</string>
+    <string name="foundation_message">Núcleo de protocolo listo. El transporte Bluetooth y las pantallas de transferencia llegan en los próximos hitos.</string>
+    <string name="protocol_selftest_title">Autoprueba de protocolo</string>
+    <string name="protocol_selftest_frame">Trama de consulta de perfil: %1$s</string>
+    <string name="protocol_selftest_ok">Framing correcto</string>
+    <string name="version_label">Versión %1$s</string>
+</resources>

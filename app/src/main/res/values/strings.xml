@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">OpenBadge</string>
+    <string name="foundation_title">Project foundation</string>
+    <string name="foundation_message">Protocol core ready. Bluetooth transport and image transfer screens arrive in the next milestones.</string>
+    <string name="protocol_selftest_title">Protocol self-test</string>
+    <string name="protocol_selftest_frame">Dial-info request frame: %1$s</string>
+    <string name="protocol_selftest_ok">Framing OK</string>
+    <string name="version_label">Version %1$s</string>
+</resources>
