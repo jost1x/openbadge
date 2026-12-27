@@ -1,0 +1,10 @@
+# Normalize text to LF in the repository; gradlew.bat is the CRLF exception.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.webp binary
+*.apk binary
+*.aab binary
+*.zip binary
