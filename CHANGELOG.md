@@ -14,6 +14,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Storage readout highlights the reported free space using locale-aware units
   and explains why a total-capacity graph is unavailable from the current
   device response.
+- Prepared media previews use a badge-shaped frame; animated GIF/video content
+  cycles through a bounded set of preview frames, including frames restored
+  from the prepared-media cache.
 - Room-backed local media library with private copies of imported image/video
   files, favorites, recent transfer history, and cached prepared payloads.
 - Library storage controls to remove an imported asset, clear transfer history,

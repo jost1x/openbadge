@@ -1,6 +1,7 @@
 package com.openbadge.ui.media
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,10 +34,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import com.openbadge.R
 import com.openbadge.core.protocol.DialInfo
 import com.openbadge.data.SavedBadge
@@ -262,11 +270,11 @@ private fun MediaComposer(
             is DevicesViewModel.ImageState.Ready -> {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Image(
-                            bitmap = imageState.preview.asImageBitmap(),
-                            contentDescription = stringResource(R.string.prepared_media_preview),
-                            modifier = Modifier.size(144.dp).align(Alignment.CenterHorizontally),
-                            contentScale = ContentScale.Fit,
+                        BadgePreview(
+                            frames = imageState.previewFrames,
+                            dialAspectRatio = dial.width.toFloat() / dial.height,
+                            animated = imageState.isAnimation,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
                         )
                         Text(
                             stringResource(
@@ -289,6 +297,55 @@ private fun MediaComposer(
             transferState = transferState,
             onCancel = onCancelTransfer,
             onDismiss = onDismissTransfer,
+        )
+    }
+}
+
+@Composable
+private fun BadgePreview(
+    frames: List<android.graphics.Bitmap>,
+    dialAspectRatio: Float,
+    animated: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var frameIndex by remember { mutableStateOf(0) }
+    val animationActive = animated && frames.size > 1
+    LaunchedEffect(frames, animationActive) {
+        frameIndex = 0
+        if (animationActive) {
+            while (true) {
+                delay(160)
+                frameIndex = (frameIndex + 1) % frames.size
+            }
+        }
+    }
+    Column(
+        modifier = modifier
+            .width(220.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .width(180.dp)
+                .aspectRatio(dialAspectRatio.coerceIn(0.35f, 2.8f))
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color.Black),
+        ) {
+            Image(
+                bitmap = frames[frameIndex].asImageBitmap(),
+                contentDescription = stringResource(R.string.prepared_media_preview),
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Text(
+            stringResource(if (animationActive) R.string.preview_animation_loop else R.string.preview_badge_screen),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

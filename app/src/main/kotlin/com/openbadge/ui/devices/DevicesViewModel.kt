@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -34,7 +33,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 /** Runtime permissions required on the current Android version. */
@@ -84,6 +82,7 @@ class DevicesViewModel @Inject constructor(
         data class Ready(
             val jpeg: ByteArray,
             val preview: android.graphics.Bitmap,
+            val previewFrames: List<android.graphics.Bitmap>,
             val sizeKb: Int,
             val isAnimation: Boolean,
             val frameCount: Int,
@@ -296,19 +295,18 @@ class DevicesViewModel @Inject constructor(
             val result = runCatching {
                 val cached = mediaLibrary.readPreparedCache(cacheKey)
                 if (cached != null) {
-                    val preview = BitmapFactory.decodeByteArray(cached.preview, 0, cached.preview.size)
-                        ?: throw IllegalStateException("Cached preview is corrupt")
-                    PreparedResult(cached.payload, preview, cached.isAnimation, cached.frameCount)
+                    val previews = imageLoader.decodePreviewSheet(cached.preview)
+                    PreparedResult(cached.payload, previews.first(), cached.isAnimation, cached.frameCount, previews)
                 } else {
                     val prepared = imageLoader.prepare(Uri.fromFile(java.io.File(asset.filePath)), dial.width, dial.height, budget.toInt())
                     mediaLibrary.savePreparedCache(
                         cacheKey,
                         prepared.bytes,
-                        prepared.preview.toPngBytes(),
+                        imageLoader.previewSheetPng(prepared.previewFrames),
                         prepared.isAnimation,
                         prepared.frameCount,
                     )
-                    PreparedResult(prepared.bytes, prepared.preview, prepared.isAnimation, prepared.frameCount)
+                    PreparedResult(prepared.bytes, prepared.preview, prepared.isAnimation, prepared.frameCount, prepared.previewFrames)
                 }
             }
             _image.value = result.fold(
@@ -316,6 +314,7 @@ class DevicesViewModel @Inject constructor(
                     ImageState.Ready(
                         jpeg = it.payload,
                         preview = it.preview,
+                        previewFrames = it.previewFrames,
                         sizeKb = (it.payload.size + 512) / 1024,
                         isAnimation = it.animated,
                         frameCount = it.frames,
@@ -391,9 +390,8 @@ class DevicesViewModel @Inject constructor(
             val result = runCatching {
                 val cached = mediaLibrary.readPreparedCache(cacheKey)
                 if (cached != null) {
-                    val preview = BitmapFactory.decodeByteArray(cached.preview, 0, cached.preview.size)
-                        ?: throw IllegalStateException("Cached preview is corrupt")
-                    PreparedResult(cached.payload, preview, cached.isAnimation, cached.frameCount)
+                    val previews = imageLoader.decodePreviewSheet(cached.preview)
+                    PreparedResult(cached.payload, previews.first(), cached.isAnimation, cached.frameCount, previews)
                 } else {
                     val prepared = imageLoader.prepareVideo(
                         uri = selected.uri,
@@ -406,11 +404,11 @@ class DevicesViewModel @Inject constructor(
                     mediaLibrary.savePreparedCache(
                         cacheKey,
                         prepared.bytes,
-                        prepared.preview.toPngBytes(),
+                        imageLoader.previewSheetPng(prepared.previewFrames),
                         true,
                         prepared.frameCount,
                     )
-                    PreparedResult(prepared.bytes, prepared.preview, true, prepared.frameCount)
+                    PreparedResult(prepared.bytes, prepared.preview, true, prepared.frameCount, prepared.previewFrames)
                 }
             }
             _image.value = result.fold(
@@ -418,6 +416,7 @@ class DevicesViewModel @Inject constructor(
                     ImageState.Ready(
                         jpeg = it.payload,
                         preview = it.preview,
+                        previewFrames = it.previewFrames,
                         sizeKb = (it.payload.size + 512) / 1024,
                         isAnimation = true,
                         frameCount = it.frames,
@@ -499,10 +498,11 @@ class DevicesViewModel @Inject constructor(
         super.onCleared()
     }
 
-    private data class PreparedResult(val payload: ByteArray, val preview: Bitmap, val animated: Boolean, val frames: Int)
-
-    private fun Bitmap.toPngBytes(): ByteArray = ByteArrayOutputStream().use { stream ->
-        compress(Bitmap.CompressFormat.PNG, 100, stream)
-        stream.toByteArray()
-    }
+    private data class PreparedResult(
+        val payload: ByteArray,
+        val preview: Bitmap,
+        val animated: Boolean,
+        val frames: Int,
+        val previewFrames: List<Bitmap>,
+    )
 }

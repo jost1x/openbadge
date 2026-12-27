@@ -41,6 +41,8 @@
     <string name="open_badge_list">Choose a badge</string>
     <string name="media_source_section">Content source</string>
     <string name="prepared_media_preview">Prepared badge content preview</string>
+    <string name="preview_animation_loop">Badge screen · looping preview</string>
+    <string name="preview_badge_screen">Badge screen preview</string>
     <string name="library_title">Local library</string>
     <string name="library_storage">Using %1$s on this device</string>
     <string name="library_cache_storage">Prepared cache: %1$s</string>

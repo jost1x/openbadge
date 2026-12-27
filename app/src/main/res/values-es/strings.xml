@@ -39,6 +39,8 @@
     <string name="open_badge_list">Elegir insignia</string>
     <string name="media_source_section">Origen del contenido</string>
     <string name="prepared_media_preview">Vista previa del contenido preparado</string>
+    <string name="preview_animation_loop">Pantalla de la insignia · vista animada</string>
+    <string name="preview_badge_screen">Vista previa de la pantalla</string>
     <string name="library_title">Biblioteca local</string>
     <string name="library_storage">Usa %1$s en este dispositivo</string>
     <string name="library_cache_storage">Caché preparada: %1$s</string>

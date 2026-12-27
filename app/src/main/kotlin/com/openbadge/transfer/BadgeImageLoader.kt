@@ -3,6 +3,8 @@ package com.openbadge.transfer
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
@@ -37,6 +39,7 @@ class BadgeImageLoader @Inject constructor(
         val dialHeight: Int,
         val isAnimation: Boolean,
         val frameCount: Int,
+        val previewFrames: List<Bitmap> = listOf(preview),
     )
 
     class ImageRejectedException(reason: JpegRules.Rejection) :
@@ -52,6 +55,7 @@ class BadgeImageLoader @Inject constructor(
         private const val VIDEO_FPS = 6
         const val MAX_VIDEO_CLIP_MS = 8_000
         private const val MAX_VIDEO_FRAME_DIMENSION = 320
+        private const val MAX_PREVIEW_FRAMES = 24
     }
 
     /**
@@ -167,16 +171,18 @@ class BadgeImageLoader @Inject constructor(
             throw IOException(e.message ?: context.getString(R.string.video_error_too_large))
         }
 
-        val preview = bitmapFrom(frames.first().image)
-        val thumbnail = makePreview(preview)
-        if (thumbnail !== preview) preview.recycle()
+        val previews = frames.sampleForPreview().map { frame ->
+            val bitmap = bitmapFrom(frame.image)
+            makePreview(bitmap).also { if (it !== bitmap) bitmap.recycle() }
+        }
         return Prepared(
             bytes = planned.avi,
-            preview = thumbnail,
+            preview = previews.first(),
             dialWidth = dialWidth,
             dialHeight = dialHeight,
             isAnimation = true,
             frameCount = planned.frameCount,
+            previewFrames = previews,
         )
     }
 
@@ -222,23 +228,70 @@ class BadgeImageLoader @Inject constructor(
             throw IOException(e.message ?: "Animation too large for the badge")
         }
 
-        // Preview: first composited frame.
-        val first = frames.first().image
-        val preview = Bitmap.createBitmap(
-            first.pixels, 0, first.width, first.width, first.height,
-            Bitmap.Config.ARGB_8888,
-        )
-        val thumb = makePreview(preview)
-        if (thumb !== preview) preview.recycle()
+        val previews = frames.sampleForPreview().map { frame ->
+            val bitmap = bitmapFrom(frame.image)
+            makePreview(bitmap).also { if (it !== bitmap) bitmap.recycle() }
+        }
 
         return Prepared(
             bytes = planned.avi,
-            preview = thumb,
+            preview = previews.first(),
             dialWidth = dialWidth,
             dialHeight = dialHeight,
             isAnimation = true,
             frameCount = planned.frameCount,
+            previewFrames = previews,
         )
+    }
+
+    /** Stores preview frames in one vertical PNG sprite sheet for cache persistence. */
+    fun previewSheetPng(frames: List<Bitmap>): ByteArray {
+        val size = PREVIEW_DIMENSION
+        val sheet = Bitmap.createBitmap(size, size * frames.size.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet).apply { drawColor(Color.BLACK) }
+        frames.forEachIndexed { index, frame ->
+            val scale = minOf(size.toFloat() / frame.width, size.toFloat() / frame.height)
+            val width = (frame.width * scale).toInt().coerceAtLeast(1)
+            val height = (frame.height * scale).toInt().coerceAtLeast(1)
+            val left = (size - width) / 2f
+            val top = index * size + (size - height) / 2f
+            canvas.drawBitmap(
+                frame,
+                android.graphics.Rect(0, 0, frame.width, frame.height),
+                android.graphics.RectF(left, top, left + width, top + height),
+                null,
+            )
+        }
+        return try {
+            java.io.ByteArrayOutputStream().use { output ->
+                check(sheet.compress(Bitmap.CompressFormat.PNG, 100, output))
+                output.toByteArray()
+            }
+        } finally {
+            sheet.recycle()
+        }
+    }
+
+    /** Decodes a cached vertical PNG sprite sheet into 240 px frames. */
+    fun decodePreviewSheet(bytes: ByteArray): List<Bitmap> {
+        val sheet = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            ?: throw IOException("Cached preview is corrupt")
+        if (sheet.width != PREVIEW_DIMENSION || sheet.height < PREVIEW_DIMENSION ||
+            sheet.height % PREVIEW_DIMENSION != 0
+        ) {
+            return listOf(sheet)
+        }
+        val count = (sheet.height / PREVIEW_DIMENSION).coerceIn(1, MAX_PREVIEW_FRAMES)
+        val frames = (0 until count).map { index ->
+            Bitmap.createBitmap(sheet, 0, index * PREVIEW_DIMENSION, PREVIEW_DIMENSION, PREVIEW_DIMENSION)
+        }
+        sheet.recycle()
+        return frames
+    }
+
+    private fun List<AnimationFrame>.sampleForPreview(): List<AnimationFrame> {
+        if (size <= MAX_PREVIEW_FRAMES) return this
+        return List(MAX_PREVIEW_FRAMES) { index -> this[index * lastIndex / (MAX_PREVIEW_FRAMES - 1)] }
     }
 
     private fun openStream(uri: Uri) =
