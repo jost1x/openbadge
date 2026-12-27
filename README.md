@@ -5,12 +5,12 @@ Offline-first, open-source Android app for eBadge devices (starting with the
 BLE Library 2.0.
 
 - No accounts, no backend, no telemetry, no ads. All processing stays on-device.
-- Current milestone: **v0.4.0** — local media library, favorites, transfer
-  history, and prepared-media cache.
+- Current milestone: **v0.5.0** — creative text, QR codes, and procedural
+  patterns that can be saved and transferred like imported media.
 - License: [MIT](LICENSE). See [PROMPT.md](PROMPT.md) for the project brief
   and [AGENTS.md](AGENTS.md) for contributor/agent guidance.
 
-## Status (v0.4.0 in progress)
+## Status (v0.5.0 in progress)
 
 Still-image transfer and animated GIF preparation/upload are available. On
 2026-12-27, the user's physical BG02 confirmed profile readout (240×240,
@@ -31,6 +31,7 @@ Pillow-generated inputs; this is separate from the physical AVI playback check.
 | Video segment import and frame extraction | Implemented; user confirmed sending works in the app, physical-device validation not recorded |
 | Device navigation and local badge selection | Multiple badge addresses and aliases are stored on-device; each target connects only after user selection |
 | Local media library | Room catalog; imported files are copied to private app storage, with favorites, transfer history, prepared cache and cache cleanup |
+| Creative sources | Custom text, offline QR codes, and three procedural patterns are saved to the local library and use the existing preparation/transfer pipeline |
 
 Protocol findings (with verification levels against hardware) live in
 [`docs/protocol/bg02-fitpro.md`](docs/protocol/bg02-fitpro.md). Architectural

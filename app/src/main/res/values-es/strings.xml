@@ -56,6 +56,18 @@
     <string name="history_empty">Las transferencias completadas aparecerán aquí.</string>
     <string name="history_success">Verificada en %1$s</string>
     <string name="history_failure">No se completó en %1$s</string>
+    <string name="create_badge_content">Crear contenido</string>
+    <string name="creative_text">Texto</string>
+    <string name="creative_qr">QR</string>
+    <string name="creative_pattern">Patrón</string>
+    <string name="custom_text_label">Texto para mostrar</string>
+    <string name="custom_text_limit">Hasta 120 caracteres; el texto se ajusta a la pantalla de la insignia.</string>
+    <string name="qr_content_label">Texto o enlace</string>
+    <string name="qr_content_hint">Hasta 512 caracteres; deja un borde blanco para facilitar el escaneo.</string>
+    <string name="pattern_checkerboard">Tablero</string>
+    <string name="pattern_concentric">Concéntrico</string>
+    <string name="pattern_diagonal">Diagonal</string>
+    <string name="create">Crear y preparar</string>
 
     <string name="settings_title">Ajustes</string>
     <string name="settings_appearance">Apariencia</string>

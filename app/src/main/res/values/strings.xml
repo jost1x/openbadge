@@ -58,6 +58,18 @@
     <string name="history_empty">Completed transfers will appear here.</string>
     <string name="history_success">Verified on %1$s</string>
     <string name="history_failure">Did not complete on %1$s</string>
+    <string name="create_badge_content">Create content</string>
+    <string name="creative_text">Text</string>
+    <string name="creative_qr">QR</string>
+    <string name="creative_pattern">Pattern</string>
+    <string name="custom_text_label">Text to display</string>
+    <string name="custom_text_limit">Up to 120 characters; text is fitted to the badge screen.</string>
+    <string name="qr_content_label">Text or link</string>
+    <string name="qr_content_hint">Up to 512 characters; keep a quiet border for scanning.</string>
+    <string name="pattern_checkerboard">Checkerboard</string>
+    <string name="pattern_concentric">Concentric</string>
+    <string name="pattern_diagonal">Diagonal</string>
+    <string name="create">Create and prepare</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>

@@ -25,6 +25,10 @@ import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -66,6 +70,9 @@ fun MediaScreen(
     onDeleteAsset: (MediaAsset) -> Unit,
     onClearHistory: () -> Unit,
     onClearPreparedCache: () -> Unit,
+    onCreateText: (String) -> Unit,
+    onCreateQr: (String) -> Unit,
+    onCreatePattern: (PatternStyle) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -149,6 +156,9 @@ fun MediaScreen(
                 onSend = onSend,
                 onCancelTransfer = onCancelTransfer,
                 onDismissTransfer = onDismissTransfer,
+                onCreateText = onCreateText,
+                onCreateQr = onCreateQr,
+                onCreatePattern = onCreatePattern,
             )
         }
     }
@@ -182,6 +192,9 @@ private fun MediaComposer(
     onSend: () -> Unit,
     onCancelTransfer: () -> Unit,
     onDismissTransfer: () -> Unit,
+    onCreateText: (String) -> Unit,
+    onCreateQr: (String) -> Unit,
+    onCreatePattern: (PatternStyle) -> Unit,
 ) {
     val busy = transferState is TransferState.Sending ||
         transferState is TransferState.Running ||
@@ -197,6 +210,18 @@ private fun MediaComposer(
                 Icon(Icons.Outlined.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.pick_video), modifier = Modifier.padding(start = 6.dp))
             }
+        }
+        var showCreator by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { showCreator = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.create_badge_content))
+        }
+        if (showCreator) {
+            CreativeContentDialog(
+                onDismiss = { showCreator = false },
+                onCreateText = { showCreator = false; onCreateText(it) },
+                onCreateQr = { showCreator = false; onCreateQr(it) },
+                onCreatePattern = { showCreator = false; onCreatePattern(it) },
+            )
         }
 
         videoSelection?.let { selection ->

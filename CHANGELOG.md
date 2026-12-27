@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Offline creative sources: fitted custom text, QR codes, and checkerboard,
+  concentric, and diagonal patterns. Generated PNGs enter the local library
+  and use the same preparation and transfer flow as imported images.
+- ZXing Core 3.6.0 for local QR encoding.
 - Room-backed local media library with private copies of imported image/video
   files, favorites, recent transfer history, and cached prepared payloads.
 - Library storage controls to remove an imported asset, clear transfer history,
@@ -23,6 +27,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   remains.
 
 ### Validation
+- `:app:assembleDebug` builds the creative-source UI and QR integration.
 - `:app:assembleDebug` builds the Room-backed library integration.
 - The user confirmed that sending a selected video segment works in the app.
   Physical-device validation for video is not recorded here.

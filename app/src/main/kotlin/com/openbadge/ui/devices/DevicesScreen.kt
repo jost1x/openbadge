@@ -177,6 +177,9 @@ fun DevicesScreen(
                 onDeleteAsset = viewModel::deleteAsset,
                 onClearHistory = viewModel::clearTransferHistory,
                 onClearPreparedCache = viewModel::clearPreparedCache,
+                onCreateText = viewModel::createTextContent,
+                onCreateQr = viewModel::createQrContent,
+                onCreatePattern = viewModel::createPattern,
                 modifier = Modifier.padding(innerPadding),
             )
 

@@ -164,6 +164,22 @@ class MediaLibraryRepository @Inject constructor(
     suspend fun getAsset(id: String): MediaAsset? = dao.getAsset(id)
     suspend fun toggleFavorite(id: String) = dao.toggleFavorite(id)
 
+    suspend fun saveGeneratedPng(title: String, bytes: ByteArray): MediaAsset {
+        val folder = File(context.filesDir, "media").apply { mkdirs() }
+        val file = File(folder, "${java.util.UUID.randomUUID()}-generated.png")
+        file.writeBytes(bytes)
+        val asset = MediaAsset(
+            id = file.nameWithoutExtension,
+            title = title,
+            filePath = file.absolutePath,
+            mimeType = "image/png",
+            sizeBytes = bytes.size.toLong(),
+            addedAt = System.currentTimeMillis(),
+        )
+        dao.saveAsset(asset)
+        return asset
+    }
+
     suspend fun deleteAsset(asset: MediaAsset) {
         dao.deleteAsset(asset.id)
         File(asset.filePath).delete()

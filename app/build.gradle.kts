@@ -9,8 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "com.openbadge"
-        versionCode = 4
-        versionName = "0.4.0-SNAPSHOT"
+        versionCode = 5
+        versionName = "0.5.0-SNAPSHOT"
         resourceConfigurations += listOf("en", "es")
     }
 
@@ -56,6 +56,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    implementation(libs.zxing.core)
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.navigation.compose)
 

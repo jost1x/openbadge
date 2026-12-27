@@ -17,6 +17,8 @@ import com.openbadge.R
 import com.openbadge.data.MediaAsset
 import com.openbadge.data.MediaLibraryRepository
 import com.openbadge.core.common.di.IoDispatcher
+import com.openbadge.ui.media.CreativeMediaRenderer
+import com.openbadge.ui.media.PatternStyle
 import com.openbadge.transfer.BadgeImageLoader
 import com.openbadge.transfer.TransferController
 import com.openbadge.transfer.TransferState
@@ -70,6 +72,7 @@ class DevicesViewModel @Inject constructor(
     private val imageLoader: BadgeImageLoader,
     private val transferController: TransferController,
     private val mediaLibrary: MediaLibraryRepository,
+    private val creativeRenderer: CreativeMediaRenderer,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -235,6 +238,42 @@ class DevicesViewModel @Inject constructor(
         val uri = Uri.fromFile(java.io.File(asset.filePath))
         if (asset.mimeType.startsWith("video/")) onVideoAssetPicked(uri, asset)
         else prepareImageAsset(asset)
+    }
+
+    fun createTextContent(value: String) = createGeneratedContent("Text", value) { width, height ->
+        creativeRenderer.text(value, width, height)
+    }
+
+    fun createQrContent(value: String) = createGeneratedContent("QR code", value) { width, height ->
+        creativeRenderer.qr(value, width, height)
+    }
+
+    fun createPattern(style: PatternStyle) = createGeneratedContent(style.name, style.name) { width, height ->
+        creativeRenderer.pattern(style, width, height)
+    }
+
+    private fun createGeneratedContent(
+        titlePrefix: String,
+        label: String,
+        render: (Int, Int) -> Bitmap,
+    ) {
+        val dial = _state.value.profile?.dialInfo ?: run {
+            _image.value = ImageState.Error(context.getString(R.string.image_error_no_profile))
+            return
+        }
+        _image.value = ImageState.Preparing
+        viewModelScope.launch(ioDispatcher) {
+            val result = runCatching {
+                val bitmap = render(dial.width, dial.height)
+                try {
+                    mediaLibrary.saveGeneratedPng("$titlePrefix: $label", creativeRenderer.png(bitmap))
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            result.onSuccess(::prepareImageAsset)
+                .onFailure { _image.value = ImageState.Error(it.message ?: it.javaClass.simpleName) }
+        }
     }
 
     private fun prepareImageAsset(asset: MediaAsset) {
