@@ -1,0 +1,90 @@
+# BG02 / FitPro dial transfer protocol notes
+
+Independent Kotlin implementation notes for the FitPro watch-theme (WatchTheme3)
+picture-push path used by BG-series eBadges (BG02 / LJ733 board family).
+
+**Sources** (research material, not code sources — see licensing note below):
+
+- `T-REX-XP/superband-web-client-rnd` `docs/protocol/gatt.md`, `framing.md`,
+  `dial-upload.md` (fetched 2026-12-26).
+- Behavior documented for the SuperBand Android app
+  (`WatchTheme3Tools` / `WatchThemeTransferManager`).
+
+**Licensing note:** the reference repository does not declare an open-source
+license. No code was copied; this is an independent implementation from
+documented wire behavior, as required by `AGENTS.md`.
+
+## Verification levels
+
+Each item is tagged:
+
+- **[DOC]** — documented by the reference protocol docs.
+- **[HW-OTHER]** — observed on reference-hardware variants (BJ-1, BG-series
+  logs quoted in the docs) but **not yet on a physical BG02 by us**.
+- **[ASSUMED]** — reconstruction detail that must be confirmed on the target
+  device before being trusted.
+
+## Transport (GATT)
+
+- **[DOC]** UART service `7E400001-B5A3-F393-E0A9-E50E24DCCA9D`,
+  write `…400002`, notify `…400003`; discovery accepts any `7E4*…CCA9D`.
+  **Must still be verified via GATT discovery at runtime.**
+- **[DOC]** App requests MTU 512. Battery via standard `0x180F`/`0x2A19`.
+
+## FitPro short frame
+
+- **[DOC]** `CD | lenBE(=5+payloadLen) | module | 01 | cmd | payloadLenBE | payload`
+- Vectors:
+  - dial-info request → `CD 00 05 20 01 02 00 00`
+  - legacy pair → `CD 00 06 12 01 0A 00 01 02`
+- No frame CRC; CRC-32 only for file bodies in other dialects (unused here).
+- Big-endian throughout; UTF-8 strings.
+
+## Dial-info response (`0x20` / cmd 2)
+
+- **[DOC/HW-OTHER]** Layout: screenType(1), grade(1), width(2 BE), height(2 BE),
+  mchModel(1-len + ascii), mainModel(1-len + ascii), config(1), algorithm(1),
+  then best-effort trailing fields incl. `shortPkg` chunk hint.
+  Trailing-field offsets are **[ASSUMED]**; width/height/algorithm are the
+  fields that drive encoding and will be validated against the BG02.
+- Documented algorithms: `4` → baseline JFIF JPEG **4:4:4**; `3` → JieLi BR35
+  (RU50, ETC2); `0`/other → JieLi BR28 (RU30, RGB565 RLE).
+
+## Upload sequence (`0x1F`)
+
+- **[DOC]** Blob = `u32BE(len) || encodedImage`.
+- **[DOC]** START (`0x1F`/2) payload 17 B: `u32BE dialId(5538)`, `u8 dialType`
+  (0 resource / 1 AVI / 2 JPEG), `u8 flags(0x08 custom-bg)`, RGB(3),
+  `u32BE fileSize`, `0000 0000` trailer → wait status **1000** (strict, 15 s).
+- **[DOC]** DATA (`0x1F`/1): `u16BE seq(1-based) || chunk || u32BE byteSum(seq||chunk)`;
+  wait **1000+seq** after each. Chunk ≈ `min(shortPkg||5000, maxWrite-14)`.
+  One whole CD frame per GATT write (mid-frame splits produced ACK-then-black
+  on BJ-1: **[HW-OTHER]**).
+- **[DOC]** FINISH (`0x1F`/3): `u32BE byteSum(entire blob)` → wait status **2**.
+- **[DOC]** `byteSum` = unsigned byte sum into u32 (no CRC in the dial path).
+
+## Status codes (`0x20`/cmd 1 replies, u32BE)
+
+- **[DOC/HW-OTHER]** `1000+n` chunk ACK; `100_000_000+N` out-of-storage
+  ("1","0",freeBytes; observed on BG02: `06 01 E4 AC` → 786,348 B free);
+  `2` success; `1`,`3`–`9` errors (verify fail, battery, charging, storage,
+  theme limit, duplicate, id-not-found, too-frequent).
+
+## JPEG rules (algorithm 4)
+
+- **[DOC]** SOF0 baseline (no progressive), JFIF APP0 present, all component
+  sampling factors `0x11` (4:4:4), width/height multiples of 8, no ICC.
+- Android's `Bitmap.compress` does not guarantee 4:4:4 → controlled encoding
+  (libjpeg-turbo via NDK) is required before algorithm-4 transfers ship.
+
+## Device facts (BG02)
+
+- **[DOC, listing]** LJ733 board, 1.5″ 240×240 panel, ~50 image slots.
+- The device profile must be queried; do not hard-code 240×240.
+
+## Open questions to close on hardware
+
+1. Exact dial-info trailing field offsets on BG02 firmware (`shortPkg`).
+2. Whether the unit reports algorithm 4 (JPEG) vs 3/0 (JieLi codecs).
+3. Reboot/display behavior after a completed upload.
+4. Real max GATT payload (beta: `maximumWriteValueLength`).
