@@ -218,6 +218,17 @@ fun DevicesScreen(modifier: Modifier = Modifier) {
                         onClick = { viewModel.connect(device) },
                     )
                 }
+
+                // Build footer: makes it obvious which build is installed.
+                Text(
+                    text = "OpenBadge v${com.openbadge.BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
             }
         }
     }

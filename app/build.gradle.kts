@@ -9,8 +9,10 @@ android {
 
     defaultConfig {
         applicationId = "com.openbadge"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        // v0.2.0 work in progress; drop -SNAPSHOT when the GIF path is validated
+        // on hardware and tagged.
+        versionName = "0.2.0-SNAPSHOT"
         resourceConfigurations += listOf("en", "es")
     }
 
