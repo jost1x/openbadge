@@ -42,6 +42,7 @@ import com.openbadge.data.MediaAsset
 import com.openbadge.data.TransferRecord
 import com.openbadge.transfer.TransferState
 import com.openbadge.ui.components.SectionHeader
+import com.openbadge.ui.components.StorageSpaceCard
 import com.openbadge.ui.devices.DevicesViewModel
 
 @Composable
@@ -100,16 +101,7 @@ fun MediaScreen(
                     )
                     if (dialInfo != null) {
                         Text(
-                            if (freeSpaceBytes != null) stringResource(
-                                R.string.badge_profile_summary,
-                                dialInfo.width,
-                                dialInfo.height,
-                                freeSpaceBytes,
-                            ) else stringResource(
-                                R.string.badge_dimensions_summary,
-                                dialInfo.width,
-                                dialInfo.height,
-                            ),
+                            stringResource(R.string.badge_dimensions_summary, dialInfo.width, dialInfo.height),
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
@@ -117,6 +109,8 @@ fun MediaScreen(
                 TextButton(onClick = onOpenDevices) { Text(stringResource(R.string.change_badge)) }
             }
         }
+
+        freeSpaceBytes?.let { StorageSpaceCard(it) }
 
         MediaLibrarySection(
             assets = mediaAssets,

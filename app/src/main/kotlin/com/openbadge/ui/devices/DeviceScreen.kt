@@ -44,6 +44,7 @@ import com.openbadge.data.LocalPreferences
 import com.openbadge.data.SavedBadge
 import com.openbadge.transfer.TransferState
 import com.openbadge.ui.components.SectionHeader
+import com.openbadge.ui.components.StorageSpaceCard
 
 @Composable
 fun DeviceScreen(
@@ -140,7 +141,7 @@ fun DeviceScreen(
                         isConnecting = state.connectingAddress == badge.address,
                         isNearby = nearby != null,
                         signalStrength = nearby?.rssi,
-                        profileSummary = profile?.let { profileSummary(it.dialInfo, it.remainSpaceBytes) },
+                        profileSummary = profile?.let { profileSummary(it.dialInfo) },
                         onSelect = {
                             if (!busy) onSelectBadge(
                                 DiscoveredDevice(
@@ -304,20 +305,14 @@ private fun ProfileCard(
                 Text(stringResource(R.string.profile_algorithm, algorithmLabel(dial.imageAlgorithm)))
                 if (dial.shortPkgLength > 0) Text(stringResource(R.string.profile_chunk, dial.shortPkgLength))
             } ?: Text(stringResource(R.string.profile_no_dial_info), color = MaterialTheme.colorScheme.error)
-            profile.remainSpaceBytes?.let { Text(stringResource(R.string.profile_free, it)) }
+            profile.remainSpaceBytes?.let { StorageSpaceCard(it) }
         }
     }
 }
 
 @Composable
-private fun profileSummary(dialInfo: com.openbadge.core.protocol.DialInfo?, freeSpaceBytes: Long?): String? {
-    if (dialInfo == null) return null
-    return if (freeSpaceBytes != null) {
-        stringResource(R.string.badge_profile_summary, dialInfo.width, dialInfo.height, freeSpaceBytes)
-    } else {
-        stringResource(R.string.badge_dimensions_summary, dialInfo.width, dialInfo.height)
-    }
-}
+private fun profileSummary(dialInfo: com.openbadge.core.protocol.DialInfo?): String? =
+    dialInfo?.let { stringResource(R.string.badge_dimensions_summary, it.width, it.height) }
 
 @Composable
 private fun algorithmLabel(algorithm: ImageAlgorithm): String = stringResource(

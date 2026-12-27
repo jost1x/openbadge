@@ -27,7 +27,6 @@
     <string name="forget_badge_confirmation">¿Quitar %1$s y su nombre local de OpenBadge?</string>
     <string name="save">Guardar</string>
     <string name="badge_profile_section">Perfil actual de la insignia</string>
-    <string name="badge_profile_summary">%1$d × %2$d · %3$d B libres</string>
     <string name="badge_dimensions_summary">%1$d × %2$d</string>
 
     <string name="media_prepare_title">Preparar contenido</string>
@@ -101,7 +100,8 @@
     <string name="profile_dimensions">Pantalla: %1$d × %2$d px</string>
     <string name="profile_algorithm">Algoritmo de imagen: %1$s</string>
     <string name="profile_chunk">Pista de bloque: %1$d B</string>
-    <string name="profile_free">Espacio libre: %1$d B</string>
+    <string name="storage_free_title">Espacio disponible en la insignia</string>
+    <string name="storage_total_unavailable">Este dispositivo no informa la capacidad total ni el espacio ocupado.</string>
     <string name="profile_no_dial_info">Conectado, pero la respuesta dial-info no se interpretó. Reporta la respuesta exacta del firmware.</string>
 
     <string name="algorithm_jpeg">JPEG baseline 4:4:4</string>

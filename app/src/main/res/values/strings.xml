@@ -29,7 +29,6 @@
     <string name="forget_badge_confirmation">Remove %1$s and its local name from OpenBadge?</string>
     <string name="save">Save</string>
     <string name="badge_profile_section">Current badge profile</string>
-    <string name="badge_profile_summary">%1$d × %2$d · %3$d B free</string>
     <string name="badge_dimensions_summary">%1$d × %2$d</string>
 
     <string name="media_prepare_title">Prepare content</string>
@@ -103,7 +102,8 @@
     <string name="profile_dimensions">Screen: %1$d × %2$d px</string>
     <string name="profile_algorithm">Image algorithm: %1$s</string>
     <string name="profile_chunk">Chunk hint: %1$d B</string>
-    <string name="profile_free">Free space: %1$d B</string>
+    <string name="storage_free_title">Available badge storage</string>
+    <string name="storage_total_unavailable">Total capacity and occupied space are not reported by this device.</string>
     <string name="profile_no_dial_info">Connected, but the dial-info reply was not understood. Report the exact firmware response.</string>
 
     <string name="algorithm_jpeg">JPEG baseline 4:4:4</string>

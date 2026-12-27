@@ -11,6 +11,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   concentric, and diagonal patterns. Generated PNGs enter the local library
   and use the same preparation and transfer flow as imported images.
 - ZXing Core 3.6.0 for local QR encoding.
+- Storage readout highlights the reported free space using locale-aware units
+  and explains why a total-capacity graph is unavailable from the current
+  device response.
 - Room-backed local media library with private copies of imported image/video
   files, favorites, recent transfer history, and cached prepared payloads.
 - Library storage controls to remove an imported asset, clear transfer history,
