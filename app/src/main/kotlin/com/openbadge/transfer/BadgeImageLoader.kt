@@ -6,7 +6,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 import com.openbadge.core.media.ArgbImage
+import com.openbadge.core.media.BadgeAnimationPreparation
 import com.openbadge.core.media.BadgeImagePreparation
+import com.openbadge.core.media.GifDecoder
 import com.openbadge.core.protocol.JpegRules
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.FileNotFoundException
@@ -28,10 +30,12 @@ class BadgeImageLoader @Inject constructor(
 
     /** Prepared payload plus a small preview bitmap for the UI. */
     class Prepared(
-        val jpeg: ByteArray,
+        val bytes: ByteArray,
         val preview: Bitmap,
         val dialWidth: Int,
         val dialHeight: Int,
+        val isAnimation: Boolean,
+        val frameCount: Int,
     )
 
     class ImageRejectedException(reason: JpegRules.Rejection) :
@@ -41,6 +45,9 @@ class BadgeImageLoader @Inject constructor(
         /** Decode ceiling; badge targets are tiny so 2048 px is ample. */
         private const val MAX_SOURCE_DIMENSION = 2048
         private const val PREVIEW_DIMENSION = 240
+
+        /** Hard cap on GIF source bytes to avoid unbounded memory use. */
+        private const val MAX_GIF_BYTES = 16 * 1024 * 1024
     }
 
     /**
@@ -48,7 +55,22 @@ class BadgeImageLoader @Inject constructor(
      * @throws ImageRejectedException if the pipeline output would violate
      *   firmware JPEG rules (should not happen; defense in depth).
      */
-    fun prepare(uri: Uri, dialWidth: Int, dialHeight: Int): Prepared {
+    fun prepare(uri: Uri, dialWidth: Int, dialHeight: Int, maxBytes: Int): Prepared {
+        // GIF sources go through the pure-Kotlin decoder + animation engine.
+        val head = ByteArray(6)
+        openStream(uri).use { input ->
+            var off = 0
+            while (off < 6) {
+                val n = input.read(head, off, 6 - off)
+                if (n <= 0) break
+                off += n
+            }
+        }
+        val magic = String(head, 0, 6, Charsets.ISO_8859_1)
+        if (magic == "GIF87a" || magic == "GIF89a") {
+            return prepareGif(uri, dialWidth, dialHeight, maxBytes)
+        }
+
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         openStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
@@ -78,12 +100,62 @@ class BadgeImageLoader @Inject constructor(
         if (preview !== oriented) oriented.recycle()
         if (decoded !== oriented) decoded.recycle()
 
-        return Prepared(jpeg, preview, dialWidth, dialHeight)
+        return Prepared(jpeg, preview, dialWidth, dialHeight, isAnimation = false, frameCount = 1)
+    }
+
+    /** Decodes a GIF with the pure-Kotlin engine and plans a badge AVI. */
+    private fun prepareGif(uri: Uri, dialWidth: Int, dialHeight: Int, maxBytes: Int): Prepared {
+        val raw = openStream(uri).use { readCapped(it, MAX_GIF_BYTES) }
+        if (raw == null) throw IOException("GIF too large")
+        val frames = try {
+            GifDecoder.decode(raw)
+        } catch (e: IllegalArgumentException) {
+            throw IOException("Could not decode GIF: ${e.message}")
+        }
+
+        val planned = try {
+            BadgeAnimationPreparation.prepare(frames, dialWidth, dialHeight, maxBytes = maxBytes)
+        } catch (e: IllegalStateException) {
+            throw IOException(e.message ?: "Animation too large for the badge")
+        }
+
+        // Preview: first composited frame.
+        val first = frames.first().image
+        val preview = Bitmap.createBitmap(
+            first.pixels, 0, first.width, first.width, first.height,
+            Bitmap.Config.ARGB_8888,
+        )
+        val thumb = makePreview(preview)
+        if (thumb !== preview) preview.recycle()
+
+        return Prepared(
+            bytes = planned.avi,
+            preview = thumb,
+            dialWidth = dialWidth,
+            dialHeight = dialHeight,
+            isAnimation = true,
+            frameCount = planned.frameCount,
+        )
     }
 
     private fun openStream(uri: Uri) =
         context.contentResolver.openInputStream(uri)
             ?: throw FileNotFoundException("Cannot open $uri")
+
+    /** Reads at most [limit] bytes; returns null when the stream exceeds it. */
+    private fun readCapped(input: java.io.InputStream, limit: Int): ByteArray? {
+        val buffer = java.io.ByteArrayOutputStream(limit.coerceAtMost(1 shl 20))
+        val chunk = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val read = input.read(chunk)
+            if (read == -1) break
+            total += read
+            if (total > limit) return null
+            buffer.write(chunk, 0, read)
+        }
+        return buffer.toByteArray()
+    }
 
     private fun sampleSizeFor(width: Int, height: Int): Int {
         var sample = 1

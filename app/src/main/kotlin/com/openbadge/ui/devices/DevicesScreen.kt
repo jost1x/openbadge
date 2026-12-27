@@ -325,8 +325,10 @@ private fun TransferSection(
                     )
                     Text(
                         stringResource(
-                            R.string.image_ready,
+                            if (imageState.isAnimation) R.string.animation_ready
+                            else R.string.image_ready,
                             imageState.sizeKb,
+                            imageState.frameCount,
                             dial.width,
                             dial.height,
                         ),

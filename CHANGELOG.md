@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- App: choosing an animated GIF now decodes it with the pure-Kotlin engine,
+  plans it to the dial size within the device's free-space budget, and uploads
+  it as an MJPEG/AVI dial through the existing foreground service; the preview
+  shows the first frame and the frame/byte counts.
 - `:core:media`: pure-Kotlin GIF87a/89a decoder (global/local color tables,
   transparency, interlacing, disposal methods) producing composited
   `AnimationFrame`s, and `BadgeAnimationPreparation`: a reusable animation

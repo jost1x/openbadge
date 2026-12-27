@@ -76,6 +76,8 @@ class DevicesViewModel @Inject constructor(
             val jpeg: ByteArray,
             val preview: android.graphics.Bitmap,
             val sizeKb: Int,
+            val isAnimation: Boolean,
+            val frameCount: Int,
         ) : ImageState
 
         data class Error(val message: String) : ImageState
@@ -189,15 +191,19 @@ class DevicesViewModel @Inject constructor(
         val dial = _state.value.profile?.dialInfo ?: return
         _image.value = ImageState.Preparing
         viewModelScope.launch(ioDispatcher) {
+            val free = _state.value.profile?.remainSpaceBytes
+            val budget = free?.minus(SAFETY_MARGIN_BYTES) ?: DEFAULT_BUDGET_BYTES
             val result = runCatching {
-                imageLoader.prepare(uri, dial.width, dial.height)
+                imageLoader.prepare(uri, dial.width, dial.height, budget.toInt())
             }
             _image.value = result.fold(
                 onSuccess = {
                     ImageState.Ready(
-                        jpeg = it.jpeg,
+                        jpeg = it.bytes,
                         preview = it.preview,
-                        sizeKb = (it.jpeg.size + 512) / 1024,
+                        sizeKb = (it.bytes.size + 512) / 1024,
+                        isAnimation = it.isAnimation,
+                        frameCount = it.frameCount,
                     )
                 },
                 onFailure = { t ->
@@ -222,6 +228,7 @@ class DevicesViewModel @Inject constructor(
             deviceAddress = device.address,
             deviceName = device.name,
             payload = ready.jpeg,
+            isAnimation = ready.isAnimation,
         )
     }
 
@@ -265,6 +272,12 @@ class DevicesViewModel @Inject constructor(
     }
 
     fun clearError() = _state.update { it.copy(error = null) }
+
+    private companion object {
+        /** Keep headroom below reported free space for the dial slot overhead. */
+        const val SAFETY_MARGIN_BYTES = 20_000L
+        const val DEFAULT_BUDGET_BYTES = 360_000
+    }
 
     override fun onCleared() {
         // The BLE connection must not outlive the view model.
