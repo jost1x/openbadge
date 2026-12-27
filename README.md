@@ -15,10 +15,10 @@ BLE Library 2.0.
 | Area | State |
 |------|-------|
 | FitPro protocol framing (`:core:protocol`) | Implemented, unit-tested |
-| BLE transport (Nordic Kotlin BLE 2.0, `:core:bluetooth`) | Implemented; awaiting first physical-BG02 check |
-| Device scan + profile readout screen | Implemented (hardware validation slice) |
-| Image pipeline (crop/scale/JPEG 4:4:4) | Planned (NDK + libjpeg-turbo) |
-| Transfer engine | Planned |
+| BLE transport (Nordic Kotlin BLE 2.0, `:core:bluetooth`) | Implemented, **verified on physical BG02** |
+| Device scan + profile readout screen | **Working on hardware** (240×240, algorithm 4, free space) |
+| Image pipeline (crop/scale/JPEG 4:4:4) | Next (the unit uses algorithm 4 = JPEG; no JieLi codec needed) |
+| Transfer engine | Next |
 
 Protocol findings (with verification levels against hardware) live in
 [`docs/protocol/bg02-fitpro.md`](docs/protocol/bg02-fitpro.md). Architectural

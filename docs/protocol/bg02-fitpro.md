@@ -79,12 +79,24 @@ Each item is tagged:
 
 ## Device facts (BG02)
 
-- **[DOC, listing]** LJ733 board, 1.5″ 240×240 panel, ~50 image slots.
-- The device profile must be queried; do not hard-code 240×240.
+- **[HW-VERIFIED 2026-12-26, user's unit `90:AA:E6:9E:EF:1B`]** The physical
+  BG02 answers the dial-info query parsed by `:core:protocol` with:
+  **240×240**, **algorithm 4 (JPEG baseline 4:4:4)**, short-pkg hint
+  **5000 B**; the free-space query (`0x20`/cmd 4) returned **413,696 B**.
+  Connection, UART discovery (`7E400001/2/3`), and both requests work over the
+  Nordic Kotlin BLE 2.0.0-beta13 transport.
+- Consequences: the v0.1.0 encoder path is **JPEG only** (no JieLi codec
+  needed for this unit); a 240×240 q≈50 JPEG fits free space comfortably.
+- Still open on hardware: reboot/display behavior after a completed upload;
+  whether all BG02 units report algorithm 4 (query the profile, never assume).
 
 ## Open questions to close on hardware
 
-1. Exact dial-info trailing field offsets on BG02 firmware (`shortPkg`).
-2. Whether the unit reports algorithm 4 (JPEG) vs 3/0 (JieLi codecs).
-3. Reboot/display behavior after a completed upload.
-4. Real max GATT payload (beta: `maximumWriteValueLength`).
+1. ~~Exact dial-info trailing field offsets on BG02 firmware (`shortPkg`).~~
+   Closed for this unit: parsed value 5000 is coherent with the Android
+   default hint; parser confirmed over the air.
+2. ~~Whether the unit reports algorithm 4 (JPEG) vs 3/0 (JieLi codecs).~~
+   Closed: this unit reports **algorithm 4**.
+3. Reboot/display behavior after a completed upload. *(open — transfer slice)*
+4. Real max GATT payload (beta: `maximumWriteValueLength`). *(open — will be
+   read at connect time during the transfer slice)*
