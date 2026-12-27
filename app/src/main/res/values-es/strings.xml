@@ -1,9 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="foundation_title">Base del proyecto</string>
-    <string name="foundation_message">Núcleo de protocolo listo. El transporte Bluetooth y las pantallas de transferencia llegan en los próximos hitos.</string>
-    <string name="protocol_selftest_title">Autoprueba de protocolo</string>
-    <string name="protocol_selftest_frame">Trama de consulta de perfil: %1$s</string>
-    <string name="protocol_selftest_ok">Framing correcto</string>
-    <string name="version_label">Versión %1$s</string>
+    <string name="devices_title">Dispositivos</string>
+    <string name="permission_needed_title">Se requiere permiso de Bluetooth</string>
+    <string name="permission_needed_body">OpenBadge explora Bluetooth Low Energy para encontrar tu insignia. Todo permanece en este dispositivo.</string>
+    <string name="permission_action">Permitir Bluetooth</string>
+    <string name="scanning">Buscando…</string>
+    <string name="scan_paused">Búsqueda pausada</string>
+    <string name="stop">Detener</string>
+    <string name="rescan">Volver a buscar</string>
+    <string name="no_devices">Aún no se encontraron insignias.</string>
+    <string name="unknown_device">Dispositivo desconocido</string>
+    <string name="connecting">Conectando con %1$s…</string>
+    <string name="disconnect">Desconectar</string>
+
+    <string name="profile_title">Perfil · %1$s</string>
+    <string name="profile_dimensions">Pantalla: %1$d × %2$d px</string>
+    <string name="profile_algorithm">Algoritmo de imagen: %1$s</string>
+    <string name="profile_chunk">Pista de bloque: %1$d B</string>
+    <string name="profile_free">Espacio libre: %1$d B</string>
+    <string name="profile_no_dial_info">Conectado, pero la respuesta dial-info no se interpretó. Reporta la respuesta exacta del firmware.</string>
+
+    <string name="algorithm_jpeg">JPEG baseline 4:4:4</string>
+    <string name="algorithm_br35">JieLi BR35/RU50</string>
+    <string name="algorithm_br28">JieLi BR28/RU30</string>
+
+    <string name="error_title">Error</string>
+    <string name="dismiss">Descartar</string>
 </resources>

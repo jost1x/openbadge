@@ -15,9 +15,10 @@ BLE Library 2.0.
 | Area | State |
 |------|-------|
 | FitPro protocol framing (`:core:protocol`) | Implemented, unit-tested |
-| BLE transport boundary + fake (`:core:bluetooth`) | Interface + fake ready; Nordic binding next |
+| BLE transport (Nordic Kotlin BLE 2.0, `:core:bluetooth`) | Implemented; awaiting first physical-BG02 check |
+| Device scan + profile readout screen | Implemented (hardware validation slice) |
 | Image pipeline (crop/scale/JPEG 4:4:4) | Planned (NDK + libjpeg-turbo) |
-| Transfer engine + UI screens | Planned |
+| Transfer engine | Planned |
 
 Protocol findings (with verification levels against hardware) live in
 [`docs/protocol/bg02-fitpro.md`](docs/protocol/bg02-fitpro.md). Architectural
@@ -35,6 +36,25 @@ decisions are recorded in [`docs/adr/`](docs/adr/).
 ./gradlew :core:protocol:test          # protocol unit tests (pure JVM)
 ./gradlew :app:assembleDebug           # debug APK
 ```
+
+## Try it on a phone (hardware check)
+
+```bash
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+Expected v0.1.0 hardware behavior:
+
+1. The app asks for the Bluetooth permission and starts scanning.
+2. The BG02 appears in the list by its advertised name (e.g. "BG02").
+3. Tapping it connects, discovers the UART service, and shows the device
+   profile: screen dimensions, image algorithm, chunk hint, free space.
+
+No image transfer yet — that is the next milestone. What you observe here
+closes the protocol items tagged `[ASSUMED]` in
+[`docs/protocol/bg02-fitpro.md`](docs/protocol/bg02-fitpro.md); please note the
+reported algorithm (JPEG vs JieLi) because it determines the encoder that
+comes next.
 
 ## Repository layout
 

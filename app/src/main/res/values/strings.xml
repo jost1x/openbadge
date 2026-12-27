@@ -1,10 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">OpenBadge</string>
-    <string name="foundation_title">Project foundation</string>
-    <string name="foundation_message">Protocol core ready. Bluetooth transport and image transfer screens arrive in the next milestones.</string>
-    <string name="protocol_selftest_title">Protocol self-test</string>
-    <string name="protocol_selftest_frame">Dial-info request frame: %1$s</string>
-    <string name="protocol_selftest_ok">Framing OK</string>
-    <string name="version_label">Version %1$s</string>
+
+    <string name="devices_title">Devices</string>
+    <string name="permission_needed_title">Bluetooth permission required</string>
+    <string name="permission_needed_body">OpenBadge scans over Bluetooth Low Energy to find your badge. Everything stays on this device.</string>
+    <string name="permission_action">Allow Bluetooth</string>
+    <string name="scanning">Scanning…</string>
+    <string name="scan_paused">Scan paused</string>
+    <string name="stop">Stop</string>
+    <string name="rescan">Rescan</string>
+    <string name="no_devices">No badges found yet.</string>
+    <string name="unknown_device">Unknown device</string>
+    <string name="connecting">Connecting to %1$s…</string>
+    <string name="disconnect">Disconnect</string>
+
+    <string name="profile_title">Profile · %1$s</string>
+    <string name="profile_dimensions">Screen: %1$d × %2$d px</string>
+    <string name="profile_algorithm">Image algorithm: %1$s</string>
+    <string name="profile_chunk">Chunk hint: %1$d B</string>
+    <string name="profile_free">Free space: %1$d B</string>
+    <string name="profile_no_dial_info">Connected, but the dial-info reply was not understood. Report the exact firmware response.</string>
+
+    <string name="algorithm_jpeg">JPEG baseline 4:4:4</string>
+    <string name="algorithm_br35">JieLi BR35/RU50</string>
+    <string name="algorithm_br28">JieLi BR28/RU30</string>
+
+    <string name="error_title">Error</string>
+    <string name="dismiss">Dismiss</string>
 </resources>

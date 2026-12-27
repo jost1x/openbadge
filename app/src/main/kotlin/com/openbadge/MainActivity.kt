@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.openbadge.core.designsystem.theme.OpenBadgeTheme
-import com.openbadge.ui.foundation.FoundationScreen
+import com.openbadge.ui.devices.DevicesScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             OpenBadgeTheme {
-                FoundationScreen()
+                DevicesScreen()
             }
         }
     }
