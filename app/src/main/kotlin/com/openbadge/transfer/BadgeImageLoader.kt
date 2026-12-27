@@ -63,7 +63,13 @@ class BadgeImageLoader @Inject constructor(
      * @throws ImageRejectedException if the pipeline output would violate
      *   firmware JPEG rules (should not happen; defense in depth).
      */
-    fun prepare(uri: Uri, dialWidth: Int, dialHeight: Int, maxBytes: Int): Prepared {
+    fun prepare(
+        uri: Uri,
+        dialWidth: Int,
+        dialHeight: Int,
+        maxBytes: Int,
+        cropRegion: CropRegion? = null,
+    ): Prepared {
         // GIF sources go through the pure-Kotlin decoder + animation engine.
         val head = ByteArray(6)
         openStream(uri).use { input ->
@@ -93,7 +99,8 @@ class BadgeImageLoader @Inject constructor(
             ?: throw IOException("Could not decode image")
 
         val oriented = applyExifOrientation(uri, decoded)
-        val image = oriented.toArgbImage()
+        val cropped = cropRegion?.let { cropBitmap(oriented, it) } ?: oriented
+        val image = cropped.toArgbImage()
         if (image.width < 8 || image.height < 8) {
             throw IOException("Image too small for the badge dial")
         }
@@ -105,10 +112,40 @@ class BadgeImageLoader @Inject constructor(
         }
 
         val preview = makePreview(oriented)
+        if (cropped !== oriented) cropped.recycle()
         if (preview !== oriented) oriented.recycle()
         if (decoded !== oriented) decoded.recycle()
 
         return Prepared(jpeg, preview, dialWidth, dialHeight, isAnimation = false, frameCount = 1)
+    }
+
+    /** Loads a bounded, oriented source preview for the crop editor. */
+    fun loadSourcePreview(uri: Uri): Bitmap {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        openStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Unsupported or corrupt image")
+        val decoded = openStream(uri).use {
+            BitmapFactory.decodeStream(
+                it,
+                null,
+                BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                    inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight)
+                },
+            )
+        } ?: throw IOException("Could not decode image")
+        val oriented = applyExifOrientation(uri, decoded)
+        val preview = makePreview(oriented)
+        if (preview !== oriented) oriented.recycle()
+        return preview
+    }
+
+    private fun cropBitmap(source: Bitmap, region: CropRegion): Bitmap {
+        val left = (region.left * source.width).toInt().coerceIn(0, source.width - 1)
+        val top = (region.top * source.height).toInt().coerceIn(0, source.height - 1)
+        val right = (region.right * source.width).toInt().coerceIn(left + 1, source.width)
+        val bottom = (region.bottom * source.height).toInt().coerceIn(top + 1, source.height)
+        return Bitmap.createBitmap(source, left, top, right - left, bottom - top)
     }
 
     /** Reads the duration of a local video selected through the system picker. */

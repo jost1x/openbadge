@@ -19,6 +19,7 @@ import com.openbadge.core.common.di.IoDispatcher
 import com.openbadge.ui.media.CreativeMediaRenderer
 import com.openbadge.ui.media.PatternStyle
 import com.openbadge.transfer.BadgeImageLoader
+import com.openbadge.transfer.CropRegion
 import com.openbadge.transfer.TransferController
 import com.openbadge.transfer.TransferState
 import androidx.lifecycle.ViewModel
@@ -83,6 +84,7 @@ class DevicesViewModel @Inject constructor(
             val jpeg: ByteArray,
             val preview: android.graphics.Bitmap,
             val previewFrames: List<android.graphics.Bitmap>,
+            val cropRegion: CropRegion?,
             val sizeKb: Int,
             val isAnimation: Boolean,
             val frameCount: Int,
@@ -251,6 +253,17 @@ class DevicesViewModel @Inject constructor(
         creativeRenderer.pattern(style, width, height)
     }
 
+    fun applyCrop(assetId: String, cropRegion: CropRegion) {
+        viewModelScope.launch(ioDispatcher) {
+            val asset = mediaLibrary.getAsset(assetId)
+            if (asset == null) {
+                _image.value = ImageState.Error("This media item is no longer in the library")
+            } else {
+                prepareImageAsset(asset, cropRegion)
+            }
+        }
+    }
+
     private fun createGeneratedContent(
         titlePrefix: String,
         label: String,
@@ -275,7 +288,7 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    private fun prepareImageAsset(asset: MediaAsset) {
+    private fun prepareImageAsset(asset: MediaAsset, cropRegion: CropRegion? = null) {
         _video.value = null
         val profile = _state.value.profile
         val dial = profile?.dialInfo
@@ -291,14 +304,25 @@ class DevicesViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             val free = _state.value.profile?.remainSpaceBytes
             val budget = free?.minus(SAFETY_MARGIN_BYTES) ?: DEFAULT_BUDGET_BYTES
-            val cacheKey = "${asset.id}_${dial.width}_${dial.height}"
+            val cacheKey = if (cropRegion == null) {
+                "${asset.id}_${dial.width}_${dial.height}"
+            } else {
+                "${asset.id}_${dial.width}_${dial.height}_crop_${cropRegion.left}_${cropRegion.top}_${cropRegion.right}_${cropRegion.bottom}"
+            }
             val result = runCatching {
                 val cached = mediaLibrary.readPreparedCache(cacheKey)
                 if (cached != null) {
                     val previews = imageLoader.decodePreviewSheet(cached.preview)
-                    PreparedResult(cached.payload, previews.first(), cached.isAnimation, cached.frameCount, previews)
+                    val sourcePreview = imageLoader.loadSourcePreview(Uri.fromFile(java.io.File(asset.filePath)))
+                    PreparedResult(cached.payload, sourcePreview, cached.isAnimation, cached.frameCount, previews)
                 } else {
-                    val prepared = imageLoader.prepare(Uri.fromFile(java.io.File(asset.filePath)), dial.width, dial.height, budget.toInt())
+                    val prepared = imageLoader.prepare(
+                        Uri.fromFile(java.io.File(asset.filePath)),
+                        dial.width,
+                        dial.height,
+                        budget.toInt(),
+                        cropRegion,
+                    )
                     mediaLibrary.savePreparedCache(
                         cacheKey,
                         prepared.bytes,
@@ -315,6 +339,7 @@ class DevicesViewModel @Inject constructor(
                         jpeg = it.payload,
                         preview = it.preview,
                         previewFrames = it.previewFrames,
+                        cropRegion = cropRegion,
                         sizeKb = (it.payload.size + 512) / 1024,
                         isAnimation = it.animated,
                         frameCount = it.frames,
@@ -417,6 +442,7 @@ class DevicesViewModel @Inject constructor(
                         jpeg = it.payload,
                         preview = it.preview,
                         previewFrames = it.previewFrames,
+                        cropRegion = null,
                         sizeKb = (it.payload.size + 512) / 1024,
                         isAnimation = true,
                         frameCount = it.frames,

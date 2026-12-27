@@ -49,6 +49,7 @@ import com.openbadge.data.SavedBadge
 import com.openbadge.data.MediaAsset
 import com.openbadge.data.TransferRecord
 import com.openbadge.transfer.TransferState
+import com.openbadge.transfer.CropRegion
 import com.openbadge.ui.components.SectionHeader
 import com.openbadge.ui.components.StorageSpaceCard
 import com.openbadge.ui.devices.DevicesViewModel
@@ -82,6 +83,7 @@ fun MediaScreen(
     onCreateText: (String) -> Unit,
     onCreateQr: (String) -> Unit,
     onCreatePattern: (PatternStyle) -> Unit,
+    onApplyCrop: (String, CropRegion) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -161,6 +163,7 @@ fun MediaScreen(
                 onCreateText = onCreateText,
                 onCreateQr = onCreateQr,
                 onCreatePattern = onCreatePattern,
+                onApplyCrop = onApplyCrop,
             )
         }
     }
@@ -197,10 +200,12 @@ private fun MediaComposer(
     onCreateText: (String) -> Unit,
     onCreateQr: (String) -> Unit,
     onCreatePattern: (PatternStyle) -> Unit,
+    onApplyCrop: (String, CropRegion) -> Unit,
 ) {
     val busy = transferState is TransferState.Sending ||
         transferState is TransferState.Running ||
         transferState is TransferState.Verifying
+    var showCropEditor by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(stringResource(R.string.media_source_section))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -276,6 +281,25 @@ private fun MediaComposer(
                             animated = imageState.isAnimation,
                             modifier = Modifier.align(Alignment.CenterHorizontally),
                         )
+                        if (!imageState.isAnimation) {
+                            OutlinedButton(
+                                onClick = { showCropEditor = true },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.crop_edit)) }
+                            if (showCropEditor) {
+                                ImageCropDialog(
+                                    preview = imageState.preview,
+                                    dialAspectRatio = dial.width.toFloat() / dial.height,
+                                    initialCrop = imageState.cropRegion,
+                                    onDismiss = { showCropEditor = false },
+                                    onApply = { region ->
+                                        showCropEditor = false
+                                        onApplyCrop(imageState.mediaAssetId, region)
+                                    },
+                                )
+                            }
+                        }
                         Text(
                             stringResource(
                                 if (imageState.isAnimation) R.string.animation_ready else R.string.image_ready,

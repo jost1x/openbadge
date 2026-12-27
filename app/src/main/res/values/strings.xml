@@ -43,6 +43,11 @@
     <string name="prepared_media_preview">Prepared badge content preview</string>
     <string name="preview_animation_loop">Badge screen · looping preview</string>
     <string name="preview_badge_screen">Badge screen preview</string>
+    <string name="crop_edit">Choose crop area</string>
+    <string name="crop_title">Crop image for badge</string>
+    <string name="crop_instructions">Drag inside the frame to move the crop. Drag the lower-right handle to resize it.</string>
+    <string name="crop_reset">Reset</string>
+    <string name="crop_apply">Apply crop</string>
     <string name="library_title">Local library</string>
     <string name="library_storage">Using %1$s on this device</string>
     <string name="library_cache_storage">Prepared cache: %1$s</string>

@@ -17,6 +17,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Prepared media previews use a badge-shaped frame; animated GIF/video content
   cycles through a bounded set of preview frames, including frames restored
   from the prepared-media cache.
+- Still images can be cropped interactively to the badge's screen aspect ratio
+  before encoding; the crop is applied to the original-resolution local asset.
 - Room-backed local media library with private copies of imported image/video
   files, favorites, recent transfer history, and cached prepared payloads.
 - Library storage controls to remove an imported asset, clear transfer history,

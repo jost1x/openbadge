@@ -180,6 +180,7 @@ fun DevicesScreen(
                 onCreateText = viewModel::createTextContent,
                 onCreateQr = viewModel::createQrContent,
                 onCreatePattern = viewModel::createPattern,
+                onApplyCrop = viewModel::applyCrop,
                 modifier = Modifier.padding(innerPadding),
             )
 

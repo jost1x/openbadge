@@ -41,6 +41,11 @@
     <string name="prepared_media_preview">Vista previa del contenido preparado</string>
     <string name="preview_animation_loop">Pantalla de la insignia · vista animada</string>
     <string name="preview_badge_screen">Vista previa de la pantalla</string>
+    <string name="crop_edit">Elegir área de recorte</string>
+    <string name="crop_title">Recortar imagen para la insignia</string>
+    <string name="crop_instructions">Arrastra dentro del marco para mover el recorte. Arrastra la esquina inferior derecha para cambiar su tamaño.</string>
+    <string name="crop_reset">Restablecer</string>
+    <string name="crop_apply">Aplicar recorte</string>
     <string name="library_title">Biblioteca local</string>
     <string name="library_storage">Usa %1$s en este dispositivo</string>
     <string name="library_cache_storage">Caché preparada: %1$s</string>
