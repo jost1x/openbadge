@@ -23,8 +23,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Video picker and segment selection with direct frame extraction. Selected
   segments are normalized and encoded as MJPEG/AVI through the shared
   animation preparation and transfer paths.
-- CI no longer assembles or uploads a debug APK artifact; the unit-test job
-  remains.
+- Removed the GitHub Actions CI workflow; project checks are run locally.
 
 ### Validation
 - `:app:assembleDebug` builds the creative-source UI and QR integration.
