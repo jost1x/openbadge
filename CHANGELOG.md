@@ -4,7 +4,11 @@ All notable changes to OpenBadge are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-27
+
+First functional release. A still image can be prepared on-device and
+transferred to a physical BG02, which displays it; error paths (charging,
+cancel) verified on hardware.
 
 ### Added
 - Project scaffold: Gradle multi-module build, version catalog, convention
@@ -27,7 +31,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `:app`: devices screen for Bluetooth scan, connection, and device-profile
   readout (dial-info query), image picker + preview, and badge upload via a
   `connectedDevice` foreground service with progress and cancellation.
-- Protocol research notes and ADR-0001 (module structure and toolchain).
-- **Hardware validation (2026-12-27):** a still image upload completed and
-  rendered on the user's physical BG02, confirming framing, dial-info
-  parsing, JPEG 4:4:4 rules, acknowledgement flow, and byte-sum semantics.
+- Localized firmware status messages (charging, low battery, theme limit, …).
+- Protocol research notes (`docs/protocol/bg02-fitpro.md`) with hardware
+  verification tags, ADR-0001 (module structure and toolchain) and ADR-0002
+  (pure-Kotlin JPEG encoder decision).
+
+### Verified on hardware (user's BG02, 2026-12-27)
+- Profile readout: 240×240, algorithm 4 (JPEG 4:4:4), chunk hint 5000 B,
+  413,696 B free.
+- Full image upload: strict START/ACK/DATA/ACK/FINISH/status-2 sequence and
+  correct rendering on the badge.
+- Charging badge rejected with status 4; cancelling mid-transfer leaves the
+  badge responsive.
