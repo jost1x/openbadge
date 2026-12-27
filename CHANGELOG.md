@@ -28,3 +28,6 @@ project adheres to [Semantic Versioning](https://semver.org/).
   readout (dial-info query), image picker + preview, and badge upload via a
   `connectedDevice` foreground service with progress and cancellation.
 - Protocol research notes and ADR-0001 (module structure and toolchain).
+- **Hardware validation (2026-12-27):** a still image upload completed and
+  rendered on the user's physical BG02, confirming framing, dial-info
+  parsing, JPEG 4:4:4 rules, acknowledgement flow, and byte-sum semantics.

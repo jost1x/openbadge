@@ -50,7 +50,12 @@ Each item is tagged:
 - Documented algorithms: `4` → baseline JFIF JPEG **4:4:4**; `3` → JieLi BR35
   (RU50, ETC2); `0`/other → JieLi BR28 (RU30, RGB565 RLE).
 
-## Upload sequence (`0x1F`)
+## Upload sequence (`0x1F`) — hardware-confirmed 2026-12-27
+
+- **[HW-VERIFIED]** Confirmed end-to-end on the user's BG02 with the pure-Kotlin
+  JPEG encoder: START → ACK 1000 → per-chunk DATA → ACK 1000+n → FINISH
+  (byteSum) → status 2 → image rendered on the badge.
+- **[DOC]** Blob = `u32BE(len) || encodedImage`.
 
 - **[DOC]** Blob = `u32BE(len) || encodedImage`.
 - **[DOC]** START (`0x1F`/2) payload 17 B: `u32BE dialId(5538)`, `u8 dialType`
@@ -72,6 +77,11 @@ Each item is tagged:
 
 ## JPEG rules (algorithm 4)
 
+- **[DOC + HW-VERIFIED 2026-12-27]** A baseline SOF0, JFIF, all-0x11 sampling,
+  MCU-multiple-of-8 JPEG produced by the pure-Kotlin `:core:media` encoder was
+  accepted and rendered by the badge at q50 — confirming the rule set matters
+  and is satisfiable.
+
 - **[DOC]** SOF0 baseline (no progressive), JFIF APP0 present, all component
   sampling factors `0x11` (4:4:4), width/height multiples of 8, no ICC.
 - Android's `Bitmap.compress` does not guarantee 4:4:4 → controlled encoding
@@ -79,6 +89,13 @@ Each item is tagged:
 
 ## Device facts (BG02)
 
+- **[HW-VERIFIED 2026-12-27, user's unit `90:AA:E6:9E:EF:1B`] A full
+  still-image upload succeeded end-to-end**: blob `u32BE(len)+JPEG`, START
+  (dialId 5538, dialType 2, flags 0x08) → ACK 1000 → per-chunk DATA → ACK
+  1000+seq → FINISH (byteSum) → status 2, and the badge displayed the image.
+  This validates the entire `:core:protocol` + `:core:transfer` interpretation
+  against physical firmware, including byte-sum semantics and one-frame-per-
+  write framing.
 - **[HW-VERIFIED 2026-12-26, user's unit `90:AA:E6:9E:EF:1B`]** The physical
   BG02 answers the dial-info query parsed by `:core:protocol` with:
   **240×240**, **algorithm 4 (JPEG baseline 4:4:4)**, short-pkg hint
@@ -97,6 +114,7 @@ Each item is tagged:
    default hint; parser confirmed over the air.
 2. ~~Whether the unit reports algorithm 4 (JPEG) vs 3/0 (JieLi codecs).~~
    Closed: this unit reports **algorithm 4**.
-3. Reboot/display behavior after a completed upload. *(open — transfer slice)*
+3. ~~Reboot/display behavior after a completed upload.~~ Closed for this unit:
+   the image displays after a completed upload (no manual reboot reported).
 4. Real max GATT payload (beta: `maximumWriteValueLength`). *(open — will be
    read at connect time during the transfer slice)*

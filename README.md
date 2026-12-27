@@ -10,16 +10,23 @@ BLE Library 2.0.
 - License: [MIT](LICENSE). See [PROMPT.md](PROMPT.md) for the project brief
   and [AGENTS.md](AGENTS.md) for contributor/agent guidance.
 
-## Status (v0.1.0 in progress)
+## Status (v0.1.0)
+
+The v0.1.0 acceptance path is complete and was verified on a physical BG02
+on 2026-12-27: the badge is detected, connected, its profile read (240×240,
+algorithm 4), an image is prepared and uploaded with strict acknowledgements,
+and the badge displays the result. Remaining polish before tagging: hardware
+error paths (cancel mid-transfer, charging rejection) and broader image
+coverage.
 
 | Area | State |
 |------|-------|
-| FitPro protocol framing (`:core:protocol`) | Implemented, unit-tested |
+| FitPro protocol framing (`:core:protocol`) | Implemented, unit-tested, **verified on physical BG02** |
 | BLE transport (Nordic Kotlin BLE 2.0, `:core:bluetooth`) | Implemented, **verified on physical BG02** |
 | Device scan + profile readout screen | **Working on hardware** (240×240, algorithm 4, free space) |
 | Image pipeline (crop/scale/JPEG 4:4:4) | Done (`:core:media`, Pillow cross-checked) |
 | Transfer engine | Done (`:core:transfer`), unit-tested |
-| Transfer UI (picker → prepare → send) | Done; **awaiting physical upload test** |
+| Transfer UI (picker → prepare → send) | Done, **verified on physical BG02** |
 
 Protocol findings (with verification levels against hardware) live in
 [`docs/protocol/bg02-fitpro.md`](docs/protocol/bg02-fitpro.md). Architectural
