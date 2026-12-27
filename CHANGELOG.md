@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Room-backed local media library with private copies of imported image/video
+  files, favorites, recent transfer history, and cached prepared payloads.
+- Library storage controls to remove an imported asset, clear transfer history,
+  and clear prepared cache; imports are capped at 128 MiB each.
 - Bottom navigation for device management, media preparation and app settings.
 - Local saved-badge list keyed by BLE address, with per-badge aliases,
   explicit destination selection and removal.
@@ -19,6 +23,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   remains.
 
 ### Validation
+- `:app:assembleDebug` builds the Room-backed library integration.
 - The user confirmed that sending a selected video segment works in the app.
   Physical-device validation for video is not recorded here.
 

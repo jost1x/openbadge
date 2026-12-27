@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.openbadge.R
 import com.openbadge.core.protocol.DialInfo
 import com.openbadge.data.SavedBadge
+import com.openbadge.data.MediaAsset
+import com.openbadge.data.TransferRecord
 import com.openbadge.transfer.TransferState
 import com.openbadge.ui.components.SectionHeader
 import com.openbadge.ui.devices.DevicesViewModel
@@ -47,6 +49,9 @@ fun MediaScreen(
     imageState: DevicesViewModel.ImageState,
     videoSelection: DevicesViewModel.VideoSelection?,
     transferState: TransferState,
+    mediaAssets: List<MediaAsset>,
+    transferHistory: List<TransferRecord>,
+    preparedCacheBytes: Long,
     onPickImage: () -> Unit,
     onPickVideo: () -> Unit,
     onVideoSegmentChanged: (Int, Int) -> Unit,
@@ -56,6 +61,11 @@ fun MediaScreen(
     onSend: () -> Unit,
     onCancelTransfer: () -> Unit,
     onDismissTransfer: () -> Unit,
+    onSelectAsset: (MediaAsset) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onDeleteAsset: (MediaAsset) -> Unit,
+    onClearHistory: () -> Unit,
+    onClearPreparedCache: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -100,6 +110,17 @@ fun MediaScreen(
                 TextButton(onClick = onOpenDevices) { Text(stringResource(R.string.change_badge)) }
             }
         }
+
+        MediaLibrarySection(
+            assets = mediaAssets,
+            history = transferHistory,
+            cacheBytes = preparedCacheBytes,
+            onSelect = onSelectAsset,
+            onToggleFavorite = onToggleFavorite,
+            onDelete = onDeleteAsset,
+            onClearHistory = onClearHistory,
+            onClearCache = onClearPreparedCache,
+        )
 
         if (selectedBadge == null) {
             EmptyMediaState(onOpenDevices = onOpenDevices)

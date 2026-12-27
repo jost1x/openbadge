@@ -40,6 +40,22 @@
     <string name="open_badge_list">Elegir insignia</string>
     <string name="media_source_section">Origen del contenido</string>
     <string name="prepared_media_preview">Vista previa del contenido preparado</string>
+    <string name="library_title">Biblioteca local</string>
+    <string name="library_storage">Usa %1$s en este dispositivo</string>
+    <string name="library_cache_storage">Caché preparada: %1$s</string>
+    <string name="library_clear_cache">Borrar caché</string>
+    <string name="library_empty">Las fotos y vídeos importados aparecerán aquí.</string>
+    <string name="library_image_item">Imagen · %1$s</string>
+    <string name="library_video_item">Vídeo · %1$s</string>
+    <string name="library_use">Usar</string>
+    <string name="library_favorite">Añadir a favoritos</string>
+    <string name="library_unfavorite">Quitar de favoritos</string>
+    <string name="library_delete">Eliminar de la biblioteca</string>
+    <string name="history_title">Transferencias recientes</string>
+    <string name="history_clear">Borrar</string>
+    <string name="history_empty">Las transferencias completadas aparecerán aquí.</string>
+    <string name="history_success">Verificada en %1$s</string>
+    <string name="history_failure">No se completó en %1$s</string>
 
     <string name="settings_title">Ajustes</string>
     <string name="settings_appearance">Apariencia</string>

@@ -12,6 +12,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.openbadge.MainActivity
 import com.openbadge.R
+import com.openbadge.data.MediaLibraryRepository
+import com.openbadge.data.TransferRecord
 import com.openbadge.core.protocol.DialStatus
 import com.openbadge.core.protocol.transport.BadgeConnection
 import com.openbadge.core.protocol.transport.BadgeTransport
@@ -25,9 +27,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -42,6 +46,7 @@ class TransferService : Service() {
 
     @Inject lateinit var transport: BadgeTransport
     @Inject lateinit var controller: TransferController
+    @Inject lateinit var mediaLibrary: MediaLibraryRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var uploadJob: Job? = null
@@ -131,21 +136,27 @@ class TransferService : Service() {
 
             when (outcome) {
                 UploadOutcome.Completed -> {
+                    saveHistory(pending, succeeded = true, details = getString(R.string.transfer_done))
                     controller.publishSuccess()
                     notifyFinal(getString(R.string.transfer_done))
                 }
 
                 is UploadOutcome.Failed -> {
-                    controller.publishError(describe(outcome.reason))
-                    notifyFinal(describe(outcome.reason))
+                    val message = describe(outcome.reason)
+                    saveHistory(pending, succeeded = false, details = message)
+                    controller.publishError(message)
+                    notifyFinal(message)
                 }
             }
         } catch (cancellation: CancellationException) {
-            controller.publishError(getString(R.string.transfer_cancelled))
-            notifyFinal(getString(R.string.transfer_cancelled))
+            val message = getString(R.string.transfer_cancelled)
+            saveHistory(pending, succeeded = false, details = message)
+            controller.publishError(message)
+            notifyFinal(message)
             throw cancellation
         } catch (failure: Throwable) {
             val message = failure.message ?: failure.javaClass.simpleName
+            saveHistory(pending, succeeded = false, details = message)
             controller.publishError(message)
             notifyFinal(message)
         } finally {
@@ -155,6 +166,27 @@ class TransferService : Service() {
                 // Best effort; the process link is going away anyway.
             }
             stopSelfSafely()
+        }
+    }
+
+    private suspend fun saveHistory(
+        pending: TransferController.PendingTransfer,
+        succeeded: Boolean,
+        details: String,
+    ) {
+        withContext(NonCancellable) {
+            runCatching {
+                mediaLibrary.recordTransfer(
+                    TransferRecord(
+                        mediaTitle = pending.mediaTitle,
+                        badgeAddress = pending.address,
+                        badgeName = pending.name,
+                        completedAt = System.currentTimeMillis(),
+                        succeeded = succeeded,
+                        details = details,
+                    ),
+                )
+            }
         }
     }
 

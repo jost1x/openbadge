@@ -3,6 +3,8 @@ package com.openbadge.ui.devices
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -12,6 +14,8 @@ import com.openbadge.core.protocol.transport.DiscoveredDevice
 import com.openbadge.core.protocol.transport.FitProLink
 import com.openbadge.core.protocol.DialInfo
 import com.openbadge.R
+import com.openbadge.data.MediaAsset
+import com.openbadge.data.MediaLibraryRepository
 import com.openbadge.core.common.di.IoDispatcher
 import com.openbadge.transfer.BadgeImageLoader
 import com.openbadge.transfer.TransferController
@@ -28,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 /** Runtime permissions required on the current Android version. */
@@ -64,6 +69,7 @@ class DevicesViewModel @Inject constructor(
     private val transport: BadgeTransport,
     private val imageLoader: BadgeImageLoader,
     private val transferController: TransferController,
+    private val mediaLibrary: MediaLibraryRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -78,6 +84,8 @@ class DevicesViewModel @Inject constructor(
             val sizeKb: Int,
             val isAnimation: Boolean,
             val frameCount: Int,
+            val mediaAssetId: String,
+            val mediaTitle: String,
         ) : ImageState
 
         data class Error(val message: String) : ImageState
@@ -88,6 +96,8 @@ class DevicesViewModel @Inject constructor(
         val durationMs: Int,
         val startMs: Int,
         val endMs: Int,
+        val mediaAssetId: String,
+        val mediaTitle: String,
     )
 
     /** A successfully probed device. */
@@ -119,6 +129,9 @@ class DevicesViewModel @Inject constructor(
 
     /** Transfer progress owned by the service, observed here. */
     val transfer: StateFlow<TransferState> = transferController.state
+    val mediaAssets = mediaLibrary.assets
+    val transferHistory = mediaLibrary.history
+    val preparedCacheBytes = mediaLibrary.preparedCacheBytes
 
     private var scanJob: Job? = null
     private var connectJob: Job? = null
@@ -211,6 +224,20 @@ class DevicesViewModel @Inject constructor(
 
     /** Decodes and prepares a still image or GIF against the device profile. */
     fun onImagePicked(uri: Uri) {
+        viewModelScope.launch(ioDispatcher) {
+            runCatching { mediaLibrary.import(uri) }
+                .onSuccess(::prepareImageAsset)
+                .onFailure { _image.value = ImageState.Error(it.message ?: it.javaClass.simpleName) }
+        }
+    }
+
+    fun onSelectAsset(asset: MediaAsset) {
+        val uri = Uri.fromFile(java.io.File(asset.filePath))
+        if (asset.mimeType.startsWith("video/")) onVideoAssetPicked(uri, asset)
+        else prepareImageAsset(asset)
+    }
+
+    private fun prepareImageAsset(asset: MediaAsset) {
         _video.value = null
         val profile = _state.value.profile
         val dial = profile?.dialInfo
@@ -226,17 +253,35 @@ class DevicesViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             val free = _state.value.profile?.remainSpaceBytes
             val budget = free?.minus(SAFETY_MARGIN_BYTES) ?: DEFAULT_BUDGET_BYTES
+            val cacheKey = "${asset.id}_${dial.width}_${dial.height}"
             val result = runCatching {
-                imageLoader.prepare(uri, dial.width, dial.height, budget.toInt())
+                val cached = mediaLibrary.readPreparedCache(cacheKey)
+                if (cached != null) {
+                    val preview = BitmapFactory.decodeByteArray(cached.preview, 0, cached.preview.size)
+                        ?: throw IllegalStateException("Cached preview is corrupt")
+                    PreparedResult(cached.payload, preview, cached.isAnimation, cached.frameCount)
+                } else {
+                    val prepared = imageLoader.prepare(Uri.fromFile(java.io.File(asset.filePath)), dial.width, dial.height, budget.toInt())
+                    mediaLibrary.savePreparedCache(
+                        cacheKey,
+                        prepared.bytes,
+                        prepared.preview.toPngBytes(),
+                        prepared.isAnimation,
+                        prepared.frameCount,
+                    )
+                    PreparedResult(prepared.bytes, prepared.preview, prepared.isAnimation, prepared.frameCount)
+                }
             }
             _image.value = result.fold(
                 onSuccess = {
                     ImageState.Ready(
-                        jpeg = it.bytes,
+                        jpeg = it.payload,
                         preview = it.preview,
-                        sizeKb = (it.bytes.size + 512) / 1024,
-                        isAnimation = it.isAnimation,
-                        frameCount = it.frameCount,
+                        sizeKb = (it.payload.size + 512) / 1024,
+                        isAnimation = it.animated,
+                        frameCount = it.frames,
+                        mediaAssetId = asset.id,
+                        mediaTitle = asset.title,
                     )
                 },
                 onFailure = { t ->
@@ -249,6 +294,14 @@ class DevicesViewModel @Inject constructor(
 
     /** Reads metadata for a picked video and selects an initial short segment. */
     fun onVideoPicked(uri: Uri) {
+        viewModelScope.launch(ioDispatcher) {
+            runCatching { mediaLibrary.import(uri) }
+                .onSuccess { asset -> onVideoAssetPicked(Uri.fromFile(java.io.File(asset.filePath)), asset) }
+                .onFailure { _image.value = ImageState.Error(it.message ?: it.javaClass.simpleName) }
+        }
+    }
+
+    private fun onVideoAssetPicked(uri: Uri, asset: MediaAsset) {
         _video.value = null
         _image.value = ImageState.Preparing
         viewModelScope.launch(ioDispatcher) {
@@ -261,7 +314,7 @@ class DevicesViewModel @Inject constructor(
                         )
                     } else {
                         val end = minOf(duration, BadgeImageLoader.MAX_VIDEO_CLIP_MS)
-                        _video.value = VideoSelection(uri, duration, 0, end)
+                        _video.value = VideoSelection(uri, duration, 0, end, asset.id, asset.title)
                         _image.value = ImageState.None
                     }
                 },
@@ -295,24 +348,42 @@ class DevicesViewModel @Inject constructor(
             .toInt()
         _image.value = ImageState.Preparing
         viewModelScope.launch(ioDispatcher) {
+            val cacheKey = "${selected.mediaAssetId}_${dial.width}_${dial.height}_${selected.startMs}_${selected.endMs}"
             val result = runCatching {
-                imageLoader.prepareVideo(
-                    uri = selected.uri,
-                    dialWidth = dial.width,
-                    dialHeight = dial.height,
-                    maxBytes = budget,
-                    startMs = selected.startMs,
-                    endMs = selected.endMs,
-                )
+                val cached = mediaLibrary.readPreparedCache(cacheKey)
+                if (cached != null) {
+                    val preview = BitmapFactory.decodeByteArray(cached.preview, 0, cached.preview.size)
+                        ?: throw IllegalStateException("Cached preview is corrupt")
+                    PreparedResult(cached.payload, preview, cached.isAnimation, cached.frameCount)
+                } else {
+                    val prepared = imageLoader.prepareVideo(
+                        uri = selected.uri,
+                        dialWidth = dial.width,
+                        dialHeight = dial.height,
+                        maxBytes = budget,
+                        startMs = selected.startMs,
+                        endMs = selected.endMs,
+                    )
+                    mediaLibrary.savePreparedCache(
+                        cacheKey,
+                        prepared.bytes,
+                        prepared.preview.toPngBytes(),
+                        true,
+                        prepared.frameCount,
+                    )
+                    PreparedResult(prepared.bytes, prepared.preview, true, prepared.frameCount)
+                }
             }
             _image.value = result.fold(
                 onSuccess = {
                     ImageState.Ready(
-                        jpeg = it.bytes,
+                        jpeg = it.payload,
                         preview = it.preview,
-                        sizeKb = (it.bytes.size + 512) / 1024,
+                        sizeKb = (it.payload.size + 512) / 1024,
                         isAnimation = true,
-                        frameCount = it.frameCount,
+                        frameCount = it.frames,
+                        mediaAssetId = selected.mediaAssetId,
+                        mediaTitle = selected.mediaTitle,
                     )
                 },
                 onFailure = { failure ->
@@ -338,7 +409,28 @@ class DevicesViewModel @Inject constructor(
             deviceName = device.name,
             payload = ready.jpeg,
             isAnimation = ready.isAnimation,
+            mediaAssetId = ready.mediaAssetId,
+            mediaTitle = ready.mediaTitle,
         )
+    }
+
+    fun toggleFavorite(assetId: String) {
+        viewModelScope.launch(ioDispatcher) { mediaLibrary.toggleFavorite(assetId) }
+    }
+
+    fun deleteAsset(asset: MediaAsset) {
+        viewModelScope.launch(ioDispatcher) {
+            mediaLibrary.deleteAsset(asset)
+            if ((_image.value as? ImageState.Ready)?.mediaAssetId == asset.id) clearImage()
+        }
+    }
+
+    fun clearTransferHistory() {
+        viewModelScope.launch(ioDispatcher) { mediaLibrary.clearHistory() }
+    }
+
+    fun clearPreparedCache() {
+        viewModelScope.launch(ioDispatcher) { mediaLibrary.clearPreparedCache() }
     }
 
     fun onCancelTransfer() = transferController.cancel(context)
@@ -366,5 +458,12 @@ class DevicesViewModel @Inject constructor(
             viewModelScope.launch { runCatching { badge.close() } }
         }
         super.onCleared()
+    }
+
+    private data class PreparedResult(val payload: ByteArray, val preview: Bitmap, val animated: Boolean, val frames: Int)
+
+    private fun Bitmap.toPngBytes(): ByteArray = ByteArrayOutputStream().use { stream ->
+        compress(Bitmap.CompressFormat.PNG, 100, stream)
+        stream.toByteArray()
     }
 }

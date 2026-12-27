@@ -242,7 +242,9 @@ class BadgeImageLoader @Inject constructor(
     }
 
     private fun openStream(uri: Uri) =
-        context.contentResolver.openInputStream(uri)
+        if (uri.scheme == "file") {
+            java.io.File(uri.path ?: throw FileNotFoundException("Cannot open $uri")).inputStream()
+        } else context.contentResolver.openInputStream(uri)
             ?: throw FileNotFoundException("Cannot open $uri")
 
     /** Reads at most [limit] bytes; returns null when the stream exceeds it. */

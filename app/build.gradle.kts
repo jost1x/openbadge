@@ -9,8 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "com.openbadge"
-        versionCode = 3
-        versionName = "0.3.0-SNAPSHOT"
+        versionCode = 4
+        versionName = "0.4.0-SNAPSHOT"
         resourceConfigurations += listOf("en", "es")
     }
 
@@ -53,6 +53,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.navigation.compose)
 

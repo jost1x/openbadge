@@ -59,8 +59,10 @@ class TransferController @Inject constructor() {
         deviceName: String?,
         payload: ByteArray,
         isAnimation: Boolean = false,
+        mediaAssetId: String,
+        mediaTitle: String,
     ) {
-        pending = PendingTransfer(deviceAddress, deviceName, payload, isAnimation)
+        pending = PendingTransfer(deviceAddress, deviceName, payload, isAnimation, mediaAssetId, mediaTitle)
         lastProgress = null
         _state.value = TransferState.Running(SetupPhase.Connecting)
         val intent = Intent(context, TransferService::class.java).apply {
@@ -124,6 +126,8 @@ class TransferController @Inject constructor() {
         val name: String?,
         val payload: ByteArray,
         val isAnimation: Boolean,
+        val mediaAssetId: String,
+        val mediaTitle: String,
     ) {
         override fun equals(other: Any?) = this === other
         override fun hashCode() = System.identityHashCode(this)

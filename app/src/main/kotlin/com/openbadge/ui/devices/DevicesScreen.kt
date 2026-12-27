@@ -52,6 +52,9 @@ fun DevicesScreen(
     val imageState by viewModel.image.collectAsStateWithLifecycle()
     val videoState by viewModel.video.collectAsStateWithLifecycle()
     val transferState by viewModel.transfer.collectAsStateWithLifecycle()
+    val mediaAssets by viewModel.mediaAssets.collectAsStateWithLifecycle(initialValue = emptyList())
+    val transferHistory by viewModel.transferHistory.collectAsStateWithLifecycle(initialValue = emptyList())
+    val preparedCacheBytes by viewModel.preparedCacheBytes.collectAsStateWithLifecycle(initialValue = 0L)
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.Device) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -135,6 +138,9 @@ fun DevicesScreen(
                 imageState = imageState,
                 videoSelection = videoState,
                 transferState = transferState,
+                mediaAssets = mediaAssets,
+                transferHistory = transferHistory,
+                preparedCacheBytes = preparedCacheBytes,
                 onPickImage = {
                     imagePicker.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -166,6 +172,11 @@ fun DevicesScreen(
                 onSend = viewModel::onSendMedia,
                 onCancelTransfer = viewModel::onCancelTransfer,
                 onDismissTransfer = viewModel::dismissTransferStatus,
+                onSelectAsset = viewModel::onSelectAsset,
+                onToggleFavorite = viewModel::toggleFavorite,
+                onDeleteAsset = viewModel::deleteAsset,
+                onClearHistory = viewModel::clearTransferHistory,
+                onClearPreparedCache = viewModel::clearPreparedCache,
                 modifier = Modifier.padding(innerPadding),
             )
 
