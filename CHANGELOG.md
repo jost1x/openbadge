@@ -7,6 +7,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `:core:media`: pure-Kotlin GIF87a/89a decoder (global/local color tables,
+  transparency, interlacing, disposal methods) producing composited
+  `AnimationFrame`s, and `BadgeAnimationPreparation`: a reusable animation
+  engine that normalizes frames to the dial size, resamples variable delays to
+  a constant fps, caps duration, and degrades quality/fps to fit a byte budget.
+  Decoder verified against Pillow-generated GIFs.
 - `MjpegAviWriter` in `:core:media`: pure-Kotlin MJPEG-in-AVI (RIFF) container
   with strict structural tests that re-parse the emitted file (headers,
   per-frame `00dc` chunks, even alignment, `idx1` offsets).
