@@ -7,7 +7,25 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- App: choosing an animated GIF now decodes it with the pure-Kotlin engine,
+- Bottom navigation for device management, media preparation and app settings.
+- Local saved-badge list keyed by BLE address, with per-badge aliases,
+  explicit destination selection and removal.
+- App settings for system/light/dark appearance, Spanish/English/system
+  language and an Android notification-settings shortcut.
+- Video picker and segment selection with direct frame extraction. Selected
+  segments are normalized and encoded as MJPEG/AVI through the shared
+  animation preparation and transfer paths.
+- CI no longer assembles or uploads a debug APK artifact; the unit-test job
+  remains.
+
+### Validation
+- The user confirmed that sending a selected video segment works in the app.
+  Physical-device validation for video is not recorded here.
+
+## [0.2.0] - 2026-12-27
+
+### Added
+- App: choosing an animated GIF decodes it with the pure-Kotlin engine,
   plans it to the dial size within the device's free-space budget, and uploads
   it as an MJPEG/AVI dial through the existing foreground service; the preview
   shows the first frame and the frame/byte counts.
@@ -23,9 +41,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `:core:transfer`: generic blob upload split into `uploadImage` /
   `uploadAnimation` (`dialType` 1); test asserting the AVI dial type in the
   START frame.
-- App: experimental "send 2-frame test animation" probe to verify on physical
-  hardware whether the BG02 firmware plays AVI dials (the documented app path
-  exists, but playback was never hardware-confirmed).
+
+### Removed
+- Temporary two-frame AVI probe from the user interface; AVI playback was
+  confirmed on the physical BG02.
+
+### Validation
+- On the user's physical BG02 (2026-12-27), an MJPEG/AVI `dialType` 1 upload
+  visibly played a two-frame animation.
+- GIF sending is confirmed by the user; decoder behavior is also covered by
+  tests against Pillow-generated GIFs.
 
 ## [0.1.0] - 2026-12-27
 

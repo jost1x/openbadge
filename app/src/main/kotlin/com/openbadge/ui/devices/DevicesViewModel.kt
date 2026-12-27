@@ -14,7 +14,6 @@ import com.openbadge.core.protocol.DialInfo
 import com.openbadge.R
 import com.openbadge.core.common.di.IoDispatcher
 import com.openbadge.transfer.BadgeImageLoader
-import com.openbadge.transfer.TestAnimations
 import com.openbadge.transfer.TransferController
 import com.openbadge.transfer.TransferState
 import androidx.lifecycle.ViewModel
@@ -55,7 +54,7 @@ object AppPermissions {
 }
 
 /**
- * Owns the badge workflow: scan → connect → read profile → prepare image →
+ * Owns the badge workflow: scan → connect → read profile → prepare media →
  * upload via the foreground service. Image preparation runs on the IO
  * dispatcher; the upload itself lives in `TransferService` so it survives
  * the screen leaving.
@@ -84,6 +83,13 @@ class DevicesViewModel @Inject constructor(
         data class Error(val message: String) : ImageState
     }
 
+    data class VideoSelection(
+        val uri: Uri,
+        val durationMs: Int,
+        val startMs: Int,
+        val endMs: Int,
+    )
+
     /** A successfully probed device. */
     data class DeviceProfile(
         val device: DiscoveredDevice,
@@ -107,6 +113,9 @@ class DevicesViewModel @Inject constructor(
 
     private val _image = MutableStateFlow<ImageState>(ImageState.None)
     val image: StateFlow<ImageState> = _image.asStateFlow()
+
+    private val _video = MutableStateFlow<VideoSelection?>(null)
+    val video: StateFlow<VideoSelection?> = _video.asStateFlow()
 
     /** Transfer progress owned by the service, observed here. */
     val transfer: StateFlow<TransferState> = transferController.state
@@ -143,13 +152,25 @@ class DevicesViewModel @Inject constructor(
     fun stopScan() {
         scanJob?.cancel()
         scanJob = null
+        _state.update { it.copy(scanning = false) }
     }
 
     fun connect(device: DiscoveredDevice) {
+        if (connection != null && state.value.profile?.device?.address == device.address) return
         connectJob?.cancel()
         connectJob = viewModelScope.launch {
             stopScan()
+            val previousConnection = connection
+            connection = null
+            if (previousConnection != null) {
+                try {
+                    previousConnection.close()
+                } catch (_: Throwable) {
+                    // Continue with the user-requested badge selection.
+                }
+            }
             _image.value = ImageState.None
+            _video.value = null
             _state.update { it.copy(connectingAddress = device.address, profile = null, error = null) }
             try {
                 val badge = transport.connect(device)
@@ -175,6 +196,7 @@ class DevicesViewModel @Inject constructor(
         val badge = connection ?: return
         connection = null
         _image.value = ImageState.None
+        _video.value = null
         if (transfer.value !is TransferState.Idle) transferController.dismiss()
         viewModelScope.launch {
             try {
@@ -187,8 +209,9 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    /** Decodes and encodes [uri] against the connected device's dial size. */
+    /** Decodes and prepares a still image or GIF against the device profile. */
     fun onImagePicked(uri: Uri) {
+        _video.value = null
         val profile = _state.value.profile
         val dial = profile?.dialInfo
         if (profile == null) {
@@ -224,7 +247,83 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    fun onSendImage() {
+    /** Reads metadata for a picked video and selects an initial short segment. */
+    fun onVideoPicked(uri: Uri) {
+        _video.value = null
+        _image.value = ImageState.Preparing
+        viewModelScope.launch(ioDispatcher) {
+            val result = runCatching { imageLoader.videoDurationMs(uri) }
+            result.fold(
+                onSuccess = { duration ->
+                    if (duration < 1_000) {
+                        _image.value = ImageState.Error(
+                            context.getString(R.string.video_error_short),
+                        )
+                    } else {
+                        val end = minOf(duration, BadgeImageLoader.MAX_VIDEO_CLIP_MS)
+                        _video.value = VideoSelection(uri, duration, 0, end)
+                        _image.value = ImageState.None
+                    }
+                },
+                onFailure = { failure ->
+                    _image.value = ImageState.Error(
+                        failure.message ?: failure.javaClass.simpleName,
+                    )
+                },
+            )
+        }
+    }
+
+    /** Updates the chosen video segment and invalidates any prepared payload. */
+    fun onVideoSegmentChanged(startMs: Int, endMs: Int) {
+        val current = _video.value ?: return
+        val maxEnd = minOf(current.durationMs, startMs + BadgeImageLoader.MAX_VIDEO_CLIP_MS)
+        val normalizedStart = startMs.coerceIn(0, current.durationMs - 1_000)
+        val normalizedEnd = endMs.coerceIn(normalizedStart + 1_000, maxEnd.coerceAtLeast(normalizedStart + 1_000))
+        _video.value = current.copy(startMs = normalizedStart, endMs = normalizedEnd)
+        _image.value = ImageState.None
+    }
+
+    /** Extracts the selected video segment and prepares it as MJPEG/AVI. */
+    fun onPrepareVideo() {
+        val selected = _video.value ?: return
+        val dial = _state.value.profile?.dialInfo ?: return
+        val free = _state.value.profile?.remainSpaceBytes
+        val budget = (free?.minus(SAFETY_MARGIN_BYTES) ?: DEFAULT_BUDGET_BYTES.toLong())
+            .coerceAtLeast(1L)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
+        _image.value = ImageState.Preparing
+        viewModelScope.launch(ioDispatcher) {
+            val result = runCatching {
+                imageLoader.prepareVideo(
+                    uri = selected.uri,
+                    dialWidth = dial.width,
+                    dialHeight = dial.height,
+                    maxBytes = budget,
+                    startMs = selected.startMs,
+                    endMs = selected.endMs,
+                )
+            }
+            _image.value = result.fold(
+                onSuccess = {
+                    ImageState.Ready(
+                        jpeg = it.bytes,
+                        preview = it.preview,
+                        sizeKb = (it.bytes.size + 512) / 1024,
+                        isAnimation = true,
+                        frameCount = it.frameCount,
+                    )
+                },
+                onFailure = { failure ->
+                    if (failure is CancellationException) throw failure
+                    ImageState.Error(failure.message ?: failure.javaClass.simpleName)
+                },
+            )
+        }
+    }
+
+    fun onSendMedia() {
         val ready = _image.value as? ImageState.Ready ?: return
         val device = _state.value.profile?.device ?: return
         // The service reconnects and re-queries the profile itself; the UI
@@ -242,43 +341,13 @@ class DevicesViewModel @Inject constructor(
         )
     }
 
-    /**
-     * Experimental v0.2.0 probe: a tiny two-frame animation (solid red/green
-     * at the dial size) built with the pure-Kotlin JPEG encoder and MJPEG/AVI
-     * writer, uploaded via `dialType` 1. Used to verify on hardware whether
-     * the firmware plays AVI dials before investing in the full GIF pipeline.
-     */
-    fun onSendTestAnimation() {
-        val device = _state.value.profile?.device ?: return
-        val dial = _state.value.profile?.dialInfo ?: return
-        viewModelScope.launch(ioDispatcher) {
-            val avi = runCatching { TestAnimations.twoFrame(dial.width, dial.height) }
-            val payload = avi.getOrNull() ?: run {
-                _image.value = ImageState.Error(
-                    avi.exceptionOrNull()?.message ?: "test animation failed",
-                )
-                return@launch
-            }
-            connection?.let { badge ->
-                connection = null
-                viewModelScope.launch { runCatching { badge.close() } }
-            }
-            transferController.start(
-                context = context,
-                deviceAddress = device.address,
-                deviceName = device.name,
-                payload = payload,
-                isAnimation = true,
-            )
-        }
-    }
-
     fun onCancelTransfer() = transferController.cancel(context)
 
     fun dismissTransferStatus() = transferController.dismiss()
 
     fun clearImage() {
         _image.value = ImageState.None
+        _video.value = null
     }
 
     fun clearError() = _state.update { it.copy(error = null) }

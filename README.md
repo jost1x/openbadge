@@ -5,19 +5,19 @@ Offline-first, open-source Android app for eBadge devices (starting with the
 BLE Library 2.0.
 
 - No accounts, no backend, no telemetry, no ads. All processing stays on-device.
-- Current milestone: **v0.1.0** — prepare and transfer a still image to a
-  physical BG02 over Bluetooth LE.
+- Current milestone: **v0.3.0** — prepare and transfer still images, animated
+  GIFs, and selected video segments to a BG02 over Bluetooth LE.
 - License: [MIT](LICENSE). See [PROMPT.md](PROMPT.md) for the project brief
   and [AGENTS.md](AGENTS.md) for contributor/agent guidance.
 
-## Status (v0.1.0)
+## Status (v0.3.0 in progress)
 
-The v0.1.0 acceptance path is complete and was verified on a physical BG02
-on 2026-12-27: the badge is detected, connected, its profile read (240×240,
-algorithm 4), an image is prepared and uploaded with strict acknowledgements,
-and the badge displays the result. Remaining polish before tagging: hardware
-error paths (cancel mid-transfer, charging rejection) and broader image
-coverage.
+Still-image transfer and animated GIF preparation/upload are available. On
+2026-12-27, the user's physical BG02 confirmed profile readout (240×240,
+algorithm 4), still-image upload and rendering, MJPEG/AVI animation playback,
+charging rejection (status 4), and safe cancellation. The user has also
+confirmed that sending GIFs works. The GIF decoder is covered by tests using
+Pillow-generated inputs; this is separate from the physical AVI playback check.
 
 | Area | State |
 |------|-------|
@@ -26,7 +26,10 @@ coverage.
 | Device scan + profile readout screen | **Working on hardware** (240×240, algorithm 4, free space) |
 | Image pipeline (crop/scale/JPEG 4:4:4) | Done (`:core:media`, Pillow cross-checked) |
 | Transfer engine | Done (`:core:transfer`), unit-tested |
-| Transfer UI (picker → prepare → send) | Done, **verified on physical BG02** |
+| Still-image transfer UI | Done, **verified on physical BG02** |
+| GIF → MJPEG/AVI pipeline and transfer | Done; AVI playback **verified on physical BG02**, GIF sending confirmed by user |
+| Video segment import and frame extraction | Implemented; user confirmed sending works in the app, physical-device validation not recorded |
+| Device navigation and local badge selection | Multiple badge addresses and aliases are stored on-device; each target connects only after user selection |
 
 Protocol findings (with verification levels against hardware) live in
 [`docs/protocol/bg02-fitpro.md`](docs/protocol/bg02-fitpro.md). Architectural
@@ -51,15 +54,16 @@ decisions are recorded in [`docs/adr/`](docs/adr/).
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-v0.1.0 hardware flow:
+Device flow:
 
 1. Grant the Bluetooth (and notification) permission; the BG02 appears while
    scanning.
 2. Tap it to connect and read the profile: screen size, image algorithm,
    chunk hint, free space. (Confirmed on the user's unit: 240×240,
    algorithm 4 = JPEG 4:4:4, 5000 B hint, ~404 KB free.)
-3. "Elegir imagen" → pick any photo → it is cropped/resized to the dial and
-   encoded to a badge-ready JPEG (preview shows the exact byte size).
+3. "Elegir imagen" → pick a photo or animated GIF. Photos are cropped/resized
+   and encoded as badge-ready JPEGs; GIFs are converted to a size-limited
+   MJPEG/AVI animation. The preview shows the byte size and frame count.
 4. "Enviar a la insignia" → the engine runs START → chunked DATA with strict
    per-chunk acknowledgements → FINISH, with live progress in the app and in
    the notification; success only when the device answers status `2`.

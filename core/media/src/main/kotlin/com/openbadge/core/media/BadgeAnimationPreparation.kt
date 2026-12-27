@@ -10,8 +10,8 @@ import com.openbadge.core.protocol.JpegRules
  *  * fits within a byte budget by lowering quality then frame-rate.
  *
  * Reuses the pure-Kotlin [JpegEncoder] and [MjpegAviWriter]; the whole path is
- * Android-free and unit-testable. This is the reusable animation engine from
- * the roadmap (used next by GIF extraction and by the video path in v0.3.0).
+ * Android-free and unit-testable. It is used by the GIF path and can be
+ * reused by the planned video path.
  */
 object BadgeAnimationPreparation {
 

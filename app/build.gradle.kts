@@ -9,10 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "com.openbadge"
-        versionCode = 2
-        // v0.2.0 work in progress; drop -SNAPSHOT when the GIF path is validated
-        // on hardware and tagged.
-        versionName = "0.2.0-SNAPSHOT"
+        versionCode = 3
+        versionName = "0.3.0-SNAPSHOT"
         resourceConfigurations += listOf("en", "es")
     }
 
@@ -49,9 +47,12 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.navigation.compose)
 

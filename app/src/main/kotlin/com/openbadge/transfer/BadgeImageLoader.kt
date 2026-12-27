@@ -3,9 +3,12 @@ package com.openbadge.transfer
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import com.openbadge.R
 import com.openbadge.core.media.ArgbImage
+import com.openbadge.core.media.AnimationFrame
 import com.openbadge.core.media.BadgeAnimationPreparation
 import com.openbadge.core.media.BadgeImagePreparation
 import com.openbadge.core.media.GifDecoder
@@ -18,10 +21,8 @@ import javax.inject.Singleton
 import kotlin.math.roundToInt
 
 /**
- * Android-side bridge from a content URI to the badge-ready JPEG: decodes with
- * a memory ceiling, applies EXIF orientation, converts to the pure-Kotlin
- * [ArgbImage] model, and runs [BadgeImagePreparation]. Kept off the main
- * thread by callers (view model dispatcher).
+ * Android-side bridge from a content URI to badge-ready JPEG or MJPEG/AVI
+ * media. Image and video processing is kept off the main thread by callers.
  */
 @Singleton
 class BadgeImageLoader @Inject constructor(
@@ -48,6 +49,9 @@ class BadgeImageLoader @Inject constructor(
 
         /** Hard cap on GIF source bytes to avoid unbounded memory use. */
         private const val MAX_GIF_BYTES = 16 * 1024 * 1024
+        private const val VIDEO_FPS = 6
+        const val MAX_VIDEO_CLIP_MS = 8_000
+        private const val MAX_VIDEO_FRAME_DIMENSION = 320
     }
 
     /**
@@ -102,6 +106,105 @@ class BadgeImageLoader @Inject constructor(
 
         return Prepared(jpeg, preview, dialWidth, dialHeight, isAnimation = false, frameCount = 1)
     }
+
+    /** Reads the duration of a local video selected through the system picker. */
+    fun videoDurationMs(uri: Uri): Int = withRetriever(uri) { retriever ->
+        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            ?.toLongOrNull()
+            ?.toInt()
+            ?.takeIf { it > 0 }
+            ?: throw IOException(context.getString(R.string.video_error_duration))
+    }
+
+    /** Extracts a bounded set of frames directly from the selected video. */
+    fun prepareVideo(
+        uri: Uri,
+        dialWidth: Int,
+        dialHeight: Int,
+        maxBytes: Int,
+        startMs: Int,
+        endMs: Int,
+    ): Prepared {
+        val clipDuration = endMs - startMs
+        if (startMs < 0 || clipDuration !in 1_000..MAX_VIDEO_CLIP_MS) {
+            throw IOException(context.getString(R.string.video_error_segment))
+        }
+
+        val frames = withRetriever(uri) { retriever ->
+            val extracted = ArrayList<AnimationFrame>()
+            val frameIntervalMs = 1_000 / VIDEO_FPS
+            var timeMs = startMs
+            while (timeMs < endMs && extracted.size < MAX_VIDEO_CLIP_MS / frameIntervalMs) {
+                val source = retriever.getFrameAtTime(
+                    timeMs.toLong() * 1_000,
+                    MediaMetadataRetriever.OPTION_CLOSEST,
+                ) ?: throw IOException(
+                    context.getString(R.string.video_error_frame, timeMs),
+                )
+                val bounded = downscale(source, MAX_VIDEO_FRAME_DIMENSION)
+                try {
+                    extracted += AnimationFrame(bounded.toArgbImage(), frameIntervalMs)
+                } finally {
+                    if (bounded !== source) bounded.recycle()
+                    source.recycle()
+                }
+                timeMs += frameIntervalMs
+            }
+            extracted
+        }
+        if (frames.isEmpty()) throw IOException(context.getString(R.string.video_error_empty))
+
+        val planned = try {
+            BadgeAnimationPreparation.prepare(
+                frames = frames,
+                dialWidth = dialWidth,
+                dialHeight = dialHeight,
+                maxDurationMs = clipDuration,
+                maxBytes = maxBytes,
+                preferredFps = VIDEO_FPS,
+            )
+        } catch (e: IllegalStateException) {
+            throw IOException(e.message ?: context.getString(R.string.video_error_too_large))
+        }
+
+        val preview = bitmapFrom(frames.first().image)
+        val thumbnail = makePreview(preview)
+        if (thumbnail !== preview) preview.recycle()
+        return Prepared(
+            bytes = planned.avi,
+            preview = thumbnail,
+            dialWidth = dialWidth,
+            dialHeight = dialHeight,
+            isAnimation = true,
+            frameCount = planned.frameCount,
+        )
+    }
+
+    private inline fun <T> withRetriever(uri: Uri, action: (MediaMetadataRetriever) -> T): T {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            return action(retriever)
+        } finally {
+            retriever.release()
+        }
+    }
+
+    private fun downscale(source: Bitmap, maxDimension: Int): Bitmap {
+        val largest = maxOf(source.width, source.height)
+        if (largest <= maxDimension) return source
+        val scale = maxDimension.toFloat() / largest
+        val width = (source.width * scale).roundToInt().coerceAtLeast(1)
+        val height = (source.height * scale).roundToInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(source, width, height, true)
+    }
+
+    private fun bitmapFrom(image: ArgbImage): Bitmap = Bitmap.createBitmap(
+        image.pixels,
+        image.width,
+        image.height,
+        Bitmap.Config.ARGB_8888,
+    )
 
     /** Decodes a GIF with the pure-Kotlin engine and plans a badge AVI. */
     private fun prepareGif(uri: Uri, dialWidth: Int, dialHeight: Int, maxBytes: Int): Prepared {

@@ -41,11 +41,11 @@ private val DarkColors = darkColorScheme(
  */
 @Composable
 fun OpenBadgeTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (darkTheme ?: isSystemInDarkTheme()) DarkColors else LightColors,
         content = content,
     )
 }
