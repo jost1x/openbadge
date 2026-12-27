@@ -85,30 +85,36 @@ Each item is tagged:
 - **[DOC]** SOF0 baseline (no progressive), JFIF APP0 present, all component
   sampling factors `0x11` (4:4:4), width/height multiples of 8, no ICC.
 - Android's `Bitmap.compress` does not guarantee 4:4:4 → controlled encoding
-  (libjpeg-turbo via NDK) is required before algorithm-4 transfers ship.
+  is required; per ADR-0002 OpenBadge uses its own pure-Kotlin `JpegEncoder`
+  (verified: its output renders on the badge).
 
 ## Device facts (BG02)
 
-- **[HW-VERIFIED 2026-12-27, user's unit `90:AA:E6:9E:EF:1B`] A full
-  still-image upload succeeded end-to-end**: blob `u32BE(len)+JPEG`, START
-  (dialId 5538, dialType 2, flags 0x08) → ACK 1000 → per-chunk DATA → ACK
-  1000+seq → FINISH (byteSum) → status 2, and the badge displayed the image.
-  and the badge displays the image. This validates the entire
-  `:core:protocol` + `:core:transfer` interpretation against physical
-  firmware, including byte-sum semantics and one-frame-per-write framing.
-- **[HW-VERIFIED 2026-12-27]** Charging state: an upload started while the
-  badge was powered returned terminal status `4` and the app surfaced it;
-  unplug-and-retry succeeds. Cancelling mid-transfer leaves the badge
-  responsive (no frozen dial observed); per protocol rules the interrupted
-  upload is not resumable and must be restarted.
-- **[HW-VERIFIED 2026-12-26, user's unit `90:AA:E6:9E:EF:1B`]** The physical
-  BG02 answers the dial-info query parsed by `:core:protocol` with:
-  **240×240**, **algorithm 4 (JPEG baseline 4:4:4)**, short-pkg hint
-  **5000 B**; the free-space query (`0x20`/cmd 4) returned **413,696 B**.
-  Connection, UART discovery (`7E400001/2/3`), and both requests work over the
-  Nordic Kotlin BLE 2.0.0-beta13 transport.
-- Consequences: the v0.1.0 encoder path is **JPEG only** (no JieLi codec
-  needed for this unit); a 240×240 q≈50 JPEG fits free space comfortably.
+All entries are from the user's physical unit `90:AA:E6:9E:EF:1B`.
+
+- **[HW-VERIFIED 2026-12-26]** The badge answers the dial-info query parsed by
+  `:core:protocol` with **240×240**, **algorithm 4 (JPEG baseline 4:4:4)**,
+  short-pkg hint **5000 B**; the free-space query (`0x20`/cmd 4) returned
+  **413,696 B**. Connection, UART discovery (`7E400001/2/3`), and both requests
+  work over the Nordic Kotlin BLE 2.0.0-beta13 transport.
+- **[HW-VERIFIED 2026-12-27]** A full still-image upload succeeded
+  end-to-end: blob `u32BE(len) || JPEG`, START (dialId 5538, dialType 2, flags
+  0x08) → ACK 1000 → per-chunk DATA → ACK 1000+seq → FINISH (byteSum) → status
+  2, and the badge displayed the image. This validates the entire
+  `:core:protocol` + `:core:transfer` interpretation against physical firmware,
+  including byte-sum semantics and one-frame-per-write framing.
+- **[HW-VERIFIED 2026-12-27]** `dialType` 1 (MJPEG/AVI) is not only accepted:
+  the badge **plays the animation** — a two-frame red/blue AVI at 2 fps
+  visibly alternated colors. This confirms the video/GIF dial push path
+  (module 0x1F, same start/data/finish sequence; only the blob and dialType
+  byte differ from a still image), unblocking v0.2.0.
+- **[HW-VERIFIED 2026-12-27]** Error paths: uploading while charging returns
+  terminal status `4` and the app surfaces it; unplug-and-retry succeeds.
+  Cancelling mid-transfer leaves the badge responsive (no frozen dial); per
+  protocol rules the interrupted upload is not resumable and must be restarted.
+- Consequences: the still-image encoder path is **JPEG only** (no JieLi codec
+  needed for this unit); a 240×240 q≈50 JPEG fits free space comfortably, and
+  short AVI animations do too (budget must still be checked per file).
 - Still open on hardware: reboot/display behavior after a completed upload;
   whether all BG02 units report algorithm 4 (query the profile, never assume).
 
