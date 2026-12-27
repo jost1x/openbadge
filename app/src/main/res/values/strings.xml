@@ -31,7 +31,9 @@
 
     <string name="cancel">Cancel</string>
     <string name="transfer_section_title">Send an image</string>
-    <string name="pick_image">Choose image</string>
+    <string name="pick_image">Choose image or GIF</string>
+    <string name="image_error_not_connected">Connect to the badge first (tap it in the list above).</string>
+    <string name="image_error_no_profile">The badge profile was not read; reconnect before sending.</string>
     <string name="pick_another">Choose another</string>
     <string name="preparing_image">Preparing image…</string>
     <string name="image_ready">Badge-ready JPEG: %1$d KB (%2$d frame, target %3$d × %4$d)</string>

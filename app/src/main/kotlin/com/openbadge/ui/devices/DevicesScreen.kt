@@ -68,7 +68,19 @@ fun DevicesScreen(modifier: Modifier = Modifier) {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.devices_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        buildString {
+                            append(stringResource(R.string.devices_title))
+                            append("  ·  v")
+                            append(com.openbadge.BuildConfig.VERSION_NAME)
+                        },
+                    )
+                },
+            )
+        },
     ) { innerPadding ->
         Column(
             modifier = modifier

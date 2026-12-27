@@ -11,6 +11,7 @@ import com.openbadge.core.protocol.transport.BadgeTransport
 import com.openbadge.core.protocol.transport.DiscoveredDevice
 import com.openbadge.core.protocol.transport.FitProLink
 import com.openbadge.core.protocol.DialInfo
+import com.openbadge.R
 import com.openbadge.core.common.di.IoDispatcher
 import com.openbadge.transfer.BadgeImageLoader
 import com.openbadge.transfer.TestAnimations
@@ -188,7 +189,16 @@ class DevicesViewModel @Inject constructor(
 
     /** Decodes and encodes [uri] against the connected device's dial size. */
     fun onImagePicked(uri: Uri) {
-        val dial = _state.value.profile?.dialInfo ?: return
+        val profile = _state.value.profile
+        val dial = profile?.dialInfo
+        if (profile == null) {
+            _image.value = ImageState.Error(context.getString(R.string.image_error_not_connected))
+            return
+        }
+        if (dial == null) {
+            _image.value = ImageState.Error(context.getString(R.string.image_error_no_profile))
+            return
+        }
         _image.value = ImageState.Preparing
         viewModelScope.launch(ioDispatcher) {
             val free = _state.value.profile?.remainSpaceBytes

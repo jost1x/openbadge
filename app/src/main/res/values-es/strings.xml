@@ -29,7 +29,9 @@
 
     <string name="cancel">Cancelar</string>
     <string name="transfer_section_title">Enviar una imagen</string>
-    <string name="pick_image">Elegir imagen</string>
+    <string name="pick_image">Elegir imagen o GIF</string>
+    <string name="image_error_not_connected">Conecta primero con la insignia (tócala en la lista de arriba).</string>
+    <string name="image_error_no_profile">No se leyó el perfil de la insignia; reconecta antes de enviar.</string>
     <string name="pick_another">Elegir otra</string>
     <string name="preparing_image">Preparando imagen…</string>
     <string name="image_ready">JPEG listo para la insignia: %1$d KB (%2$d fotograma, objetivo %3$d × %4$d)</string>
